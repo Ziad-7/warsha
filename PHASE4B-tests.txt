@@ -170,4 +170,3 @@ Acoustics flat distance=2.0 blocked=True
 Acoustics tyre distance=2.8 blocked=False
 Acoustics roof distance=12.2 blocked=True
 Synthetic voice max error 0.0107 relay 493 bytes 935
-
