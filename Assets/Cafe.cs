@@ -78,7 +78,7 @@ public partial class Cafe : MonoBehaviour {
         if(Input.GetMouseButtonDown(0)) Capture(true);
         if(Input.GetKeyDown(KeyCode.V)){first=!first;pitch=first?0:10;}
         zoom=Mathf.Clamp(zoom-Input.mouseScrollDelta.y*.24f,1.35f,4.7f);
-        if(Cursor.lockState==CursorLockMode.Locked) {
+        if(!testing && Cursor.lockState==CursorLockMode.Locked) {
             heading+=Input.GetAxisRaw("Mouse X")*sensitivity;
             pitch=Mathf.Clamp(pitch-Input.GetAxisRaw("Mouse Y")*sensitivity,-10,52);
         }
@@ -90,10 +90,10 @@ public partial class Cafe : MonoBehaviour {
     void Walk() {
         var move=new Vector3((Input.GetKey(KeyCode.D)?1:0)-(Input.GetKey(KeyCode.A)?1:0),0,
                              (Input.GetKey(KeyCode.W)?1:0)-(Input.GetKey(KeyCode.S)?1:0)).normalized;
-        if(autoWalk)move=Vector3.forward;
+        if(testing)move=autoWalk?Vector3.forward:Vector3.zero;
         move=Quaternion.Euler(0,heading,0)*move;
         shoes.volume=NeighborhoodAudio.Level(NeighborhoodAudio.Bus.Effects);
-        walker.Drive(move,Input.GetKey(KeyCode.LeftShift),Input.GetKey(KeyCode.LeftControl),Input.GetKeyDown(KeyCode.Space),Time.deltaTime,shoes,steps);
+        walker.Drive(move,!testing && Input.GetKey(KeyCode.LeftShift),!testing && Input.GetKey(KeyCode.LeftControl),!testing && Input.GetKeyDown(KeyCode.Space),Time.deltaTime,shoes,steps);
         var p=transform.position;
         if(p.y< -2 || Mathf.Abs(p.x)>31 || p.z>16 || p.z< -17) {
             controller.enabled=false;transform.position=new Vector3(.32f,.05f,-5.44f);controller.enabled=true;

@@ -33,21 +33,14 @@ public partial class Cafe {
         foreach(string part in new[]{"RestArm","SipTea","SipCoffee"})cast.Dress(world.Find(part),skin);
     }
     void InitParty(){
-#if !WARSHA_NEIGHBORHOOD || UNITY_EDITOR
-        // The standalone preview uses NeighborhoodPlayer as its sole loader.
-        if(!SceneManager.GetSceneByName("Environment").isLoaded && Application.CanStreamedLevelBeLoaded("Environment")){
-            SceneManager.LoadSceneAsync("Environment",LoadSceneMode.Additive).completed+=_=>{
+        SceneGate.Ensure("Environment",()=>{
                 LightProbes.TetrahedralizeAsync();
                 Debug.Log("Neighborhood loaded. Active scene "+SceneManager.GetActiveScene().name+", environment roots "+SceneManager.GetSceneByName("Environment").rootCount);
                 if(System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"-marketCheck")>=0)StartCoroutine(MarketCheck());
-            };
-        }
-#endif
+        });
         spawn=transform.position;offline=phone;
         cast=new TeamCast(hero,world.Find("Seated"));
-        if(SceneManager.GetSceneByName("Gameplay").isLoaded)Anchors();
-        else if(Application.CanStreamedLevelBeLoaded("Gameplay"))
-            SceneManager.LoadSceneAsync("Gameplay",LoadSceneMode.Additive).completed+=_=>Anchors();
+        SceneGate.Ensure("Gameplay",Anchors);
         Application.runInBackground=true;
         if(System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"-partyCheck")>=0)StartCoroutine(PartyCheck());
     }

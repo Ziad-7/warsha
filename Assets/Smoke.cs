@@ -64,7 +64,7 @@ public partial class Cafe {
         }
         Assert(probe.Finish()>100000,"live audio");
         first=false;At(0,-5.44f);yield return new WaitForSeconds(.3f);
-        autoWalk=true;
+        heading=0;pitch=9;autoWalk=true;
         Vector3 initial=transform.position;
         for(int i=0;i<5;i++){yield return new WaitForSeconds(.22f);Photo("Walk"+i);}
         autoWalk=false;yield return new WaitForSeconds(.3f);
