@@ -43,5 +43,21 @@ Frames advanced from 747 to 841. The console reported zero errors and one legacy
 8. Connect market stairs to a secluded residential roof. A temporary controller with player dimensions climbed both flights to Y 12.29 and cleared the landing. Checked the tank, laundry, street and pyramid views. Existing foliage protrudes from a rear wall beside the stairs.
 9. Animate local market routines, delivery bike, cat, birds and steam. Observed the bakery approach from Z 14 to 12.96 and inspected the seller and cat. Decorative people use existing static poses with motion and turns. No skeletal walk cycles, gameplay collision or shared state.
 10. Follow the shared clock and add three spatial loops. Night views checked at frame 425. Three active original mono loops use linear falloff and the Environment volume. Gain and near–far metres are RoofWind 0.32 2–11, OvenFan 0.29 1–6 and Cooler 0.16 1–5. Shader pools approximate local light without a separate clock or light bake.
-11. Pending performance and collision checks.
+11. Profile five views and widen the rooftop approach. All eight ground probes passed. Verified both stair flights from the lane and inspected all five renders. Target hardware confirmation remains open.
 12. Pending integration review and pull request.
+
+## Editor performance sample
+
+Ryzen 7 5800H, RTX 3060 Laptop, 16 GB. Use Warsha → Profile environment in Play Mode with both scenes loaded. The camera draws to a 1920 × 1080 render texture. Each position warms up for 60 frames and samples 150 uncapped frames. The CSV and PNGs go to Logs. These short Editor runs include editor overhead and exclude presentation costs. They cannot certify sustained 60 FPS on a GTX 1660 SUPER.
+
+| View | FPS | p95 ms | Draw calls | Triangles | Process CPU % | GPU frame ms | GC0 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Entrance | 296.0 | 3.97 | 429 | 1,895,738 | 15.8 | 1.02 | 0 |
+| Garden | 282.6 | 4.43 | 65 | 675,044 | 12.0 | 0.59 | 1 |
+| Cyber | 248.3 | 4.09 | 204 | 876,610 | 11.8 | 1.11 | 0 |
+| Market | 266.8 | 4.87 | 358 | 1,691,722 | 21.0 | 1.12 | 0 |
+| Roof | 231.0 | 6.61 | 299 | 1,641,290 | 14.4 | 1.23 | 0 |
+
+Unity reported 46 MiB current texture memory. Warm Editor additive opens took 18–37 ms. GPU time is a recent sample per view, not utilization. Draw and triangle counts are UnityStats totals, including other passes. The first entrance pass reported 481 draws before small-prop shadow removal and mesh optimization. FPS varied between runs. Test a standalone build on the target hardware before release.
+
+A 0.25 m grid sampled with a 0.26 m radius capsule from the street reached the garden, cyber aisle, kitchen, WC, three shops and stair foot after widening the lane. A temporary CharacterController continued from (17.28, 0.06, 14.45) to (16.92, 12.29, 5.72). Grid reachability is a clearance check and does not model every step or camera angle.

@@ -57,10 +57,14 @@ public static partial class Quarter {
             if(fresh)mesh=new Mesh();
             mesh.Clear();
             mesh.CombineMeshes(pair.Value.ToArray());
+            mesh.Optimize();
             if(fresh)AssetDatabase.CreateAsset(mesh,path);else EditorUtility.SetDirty(mesh);
             var t=Node(pair.Key,0,0,0);
             t.gameObject.AddComponent<MeshFilter>().sharedMesh=mesh;
-            t.gameObject.AddComponent<MeshRenderer>().sharedMaterial=Lit(pair.Key);
+            var renderer=t.gameObject.AddComponent<MeshRenderer>();
+            renderer.sharedMaterial=Lit(pair.Key);
+            if(pair.Key=="Glow" || pair.Key=="Lane" || mesh.bounds.size.magnitude<1.2f)
+                renderer.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
         }
         foreach(var m in scratch)Object.DestroyImmediate(m);
         PrefabUtility.SaveAsPrefabAsset(root,Root+folder+"/"+root.name+".prefab");
@@ -429,7 +433,7 @@ public static partial class Quarter {
         Place("Sign3",11,2.89f,.37f);
         string[] names={"Oven","Greengrocer","Grocer"};
         for(int i=0;i<3;i++){
-            float x=5+i*5;
+            float x=i==2?14.45f:5+i*5;
             Begin(names[i]);
             Wall(0,1.53f,0,4.4f,3.06f,.14f);
             Wall(-2.14f,1.53f,1.5f,.12f,3.06f,3);
@@ -553,7 +557,7 @@ public static partial class Quarter {
         for(int s=-1;s<=1;s+=2){
             Box(0,.29f,s*.6f,.29f,.125f,.29f,"262324","Paint",0,"Cylinder",0,90);
             Box(0,.29f,s*.6f,.19f,.139f,.19f,"888D86","Paint",0,"Cylinder",0,90);
-            Box(0,.51f,s*.47f,.075f,.63f,.073f,"85877B","Paint",-0,"Cube",-s*30);
+            Box(0,.51f,s*.47f,.075f,.63f,.073f,"85877B","Paint",0,"Cube",-s*30);
         }
         Box(0,.48f,0,.33f,.42f,.61f,"444641");
         Box(0,.74f,.23f,.38f,.26f,.44f,"922F27");
