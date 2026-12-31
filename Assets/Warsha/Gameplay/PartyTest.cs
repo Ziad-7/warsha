@@ -21,11 +21,24 @@ public partial class Cafe {
         panel=4;skin=leader?0:6;
         Outfit(skin);
         yield return Delay(.4f);ScreenCapture.CaptureScreenshot(role+"Picker.png");yield return Delay(.4f);
+        bool relay=System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"-relayCheck")>=0;
+        if(relay){
+            string path=System.Environment.GetEnvironmentVariable("WARSHA_CHECK_FILE");
+            if(!leader){
+                yield return Until(()=>System.IO.File.Exists(path),"code available");
+                code=System.IO.File.ReadAllText(path);
+            }
+            Connect(leader);
+            yield return Until(()=>Online||!connecting&&link==null,"cloud response");
+            if(!Online){Debug.LogError("Cloud check stopped "+status);Application.Quit(4);yield break;}
+            if(leader)System.IO.File.WriteAllText(path,code);
+        }else{
         code="TESTONLY";
         if(!leader){
             code="NO";Connect(false,true);yield return Until(()=>link==null,"wrong code rejected");code="TESTONLY";
         }
         Connect(leader,true);
+        }
         yield return Until(()=>Online&&others.Count==1,"joined");
         var other=contacts[0];
         yield return Delay(.7f);

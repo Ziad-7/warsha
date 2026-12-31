@@ -53,20 +53,54 @@ public partial class Cafe {
             }
         }
     }
+    CloudRoom cloud;
+    string nickname="Friend";
+    bool internet=true,connecting;
+    int sequence,ping;
+    float pingAt;
+    readonly Dictionary<int,Packet> roster=new Dictionary<int,Packet>();
+    Packet Login(string secret)=>new Packet("join",skin,secret){label=nickname,c=Packet.Version};
+    async void ConnectCloud(bool create,bool resume=false){
+        connecting=true;status=resume?"Reconnecting…":"Connecting to Unity…";
+        var room=resume?cloud:(cloud=new CloudRoom());
+        try{
+            if(resume)await room.Resume(Login(""));
+            else{
+                if(create){
+                    host=new CafeServer("",seats,prices,true,true){spawn=spawn,remove=room.Remove};
+                }
+                await room.Open(host,code.Trim().ToUpperInvariant(),Login(""),System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"-cloudGuest")>=0?"testguest":"default");
+            }
+            if(room.disposed)return;
+            link=room.local;code=room.Code;status="Waiting for host…";
+        }catch(System.Exception ex){
+            if(room.disposed)return;
+            var reason=ex is Unity.Services.Lobbies.LobbyServiceException le?le.Reason.ToString():
+                ex is Unity.Services.Relay.RelayServiceException re?re.Reason.ToString():
+                ex is System.InvalidOperationException?ex.Message:ex.GetType().Name;
+            Debug.LogWarning("Online room: "+reason);
+            Disconnect("Online failed • "+reason);
+        }finally{if(cloud==room)connecting=false;}
+    }
     void Connect(bool create,bool probe=false){
-        if(link!=null)return;
+        if(link!=null||connecting)return;
+        if(!probe&&internet){ConnectCloud(create);return;}
+        if(!create&&(!System.Net.IPAddress.TryParse(address.Trim(),out var ip)||!CafeServer.Private(ip))){status="Use a private IPv4 address";return;}
         try{
             if(create){
                 if(!probe)code=System.Guid.NewGuid().ToString("N").Substring(0,8).ToUpperInvariant();
                 host=new CafeServer(code,seats,prices,probe){spawn=spawn};
             }
             link=new RoomWire(create?"127.0.0.1":address.Trim());
-            link.Send(new Packet("join",skin,code.Trim().ToUpperInvariant()));
+            var login=Login(code.Trim().ToUpperInvariant());
+            if(create)login.proof=host.ownerTicket;
+            link.Send(login);
             status="Connecting...";
         }catch(System.Exception){Disconnect("Check IPv4 address or port");}
     }
     void OnDestroy(){Disconnect("");}
     void Disconnect(string reason){
+        cloud?.Dispose();cloud=null;connecting=false;sequence=0;roster.Clear();
         link?.Dispose();link=null;host?.Dispose();host=null;
         foreach(var a in others.Values)a.Dispose();others.Clear();contacts.Clear();
         spectating=false;StopMic();me=ring=call=dialing=opponent=turn=offer=0;
@@ -77,13 +111,24 @@ public partial class Cafe {
             title=true;Pause(true);panel=4;
         }
     }
-    void Send(string op,int a=0,string text=null,int b=0){link?.Send(new Packet(op,a,text){b=b});}
+    void Send(string op,int a=0,string text=null,int b=0){link?.Send(new Packet(op,a,text){b=b,seq=++sequence});}
     void PartyTick(){
+        cloud?.Tick();
         if(link==null)return;
         if(host!=null){host.hour=hour;host.Pump();}
         link.Poll(ReceiveParty);
-        if(link.closed){Disconnect("Disconnected. Check address, room code and host.");return;}
+        if(link.closed){
+            if(cloud!=null&&host==null&&Online){
+                StopMic();ring=call=dialing=0;link=null;Pause(true);panel=4;
+                ConnectCloud(false,true);return;
+            }
+            Disconnect("Room closed • check code, host or game version");return;
+        }
         if(!Online)return;
+        if(Time.realtimeSinceStartup>=pingAt){
+            pingAt=Time.realtimeSinceStartup+2;
+            link.Send(new Packet("ping"){yaw=Time.realtimeSinceStartup,seq=++sequence});
+        }
         if(Time.realtimeSinceStartup>=sendAt){
             sendAt=Time.realtimeSinceStartup+.055f;
             int pose=phone.open?9:sipping>0?10:Time.time<gestureUntil?gesture:0;
@@ -107,15 +152,24 @@ public partial class Cafe {
     }
     void ReceiveParty(Packet p){
         switch(p.op){
+        case "member":roster[p.a]=p;RefreshPeople();break;
+        case "pong":ping=Mathf.RoundToInt((Time.realtimeSinceStartup-p.yaw)*1000);break;
         case "hello":
+            if(me==p.a){
+                foreach(var avatar in others.Values)avatar.Dispose();
+                others.Clear();roster.Clear();RefreshPeople();
+                controller.enabled=false;transform.position=p.pos;controller.enabled=true;
+                status="";Pause(false);break;
+            }
             Sit(-1);waypoints.Clear();server.position=counter;domino=ordering=false;playing=0;
             me=p.a;status="";contacts.Clear();if(!handsetSource)handsetSource=gameObject.AddComponent<AudioSource>();
             phone=new Handset(handsetSource,true);
             phone.Live(new string[0],(i,msg)=>Send("sms",contacts[i],msg),i=>Send("dial",contacts[i]));
             controller.enabled=false;transform.position=p.pos;follow=p.pos+Vector3.up*1.4f;controller.enabled=true;
             Outfit(skin);Pause(false);break;
-        case "pose":if(p.id==me)SelfPose(p);else GuestPose(p);break;
+        case "pose":if(me==0)return;if(p.id==me)SelfPose(p);else GuestPose(p);break;
         case "gone":
+            roster.Remove(p.a);
             if(others.TryGetValue(p.a,out var a)){a.Dispose();others.Remove(p.a);RefreshPeople();}
             if(offer==p.a)offer=0;
             Notice("Player left");break;
@@ -140,7 +194,7 @@ public partial class Cafe {
         case "audio":if(others.TryGetValue(p.a,out var guest))guest.speaker.Play(p.text,p.b);break;
         }
     }
-    string NameOf(int id)=>others.TryGetValue(id,out var a)?TeamCast.Names[a.skin]+" "+id:"Guest "+id;
+    string NameOf(int id)=>roster.TryGetValue(id,out var member)?member.text+" "+id:others.TryGetValue(id,out var a)?TeamCast.Names[a.skin]+" "+id:"Guest "+id;
     void RefreshPeople(){
         foreach(var id in others.Keys)if(!contacts.Contains(id))contacts.Add(id);
         phone.SetDirectory(contacts.Select(NameOf).ToArray());

@@ -7,6 +7,10 @@ using UnityEngine;
 public sealed class CafeServer : IDisposable {
     class Guest {
         public RoomWire link;
+        public string name;
+        public bool ready;
+        public int request;
+        public float until;
         public Packet pose;
         public bool incoming;public int chair=-1,order=-1,sips,bill,call,ring,challenge;
         public float ringAt,readyAt,window;
@@ -27,27 +31,48 @@ public sealed class CafeServer : IDisposable {
     readonly int[] prices;
     readonly TcpListener listener;
     readonly string code;
+    public readonly string ownerTicket=Guid.NewGuid().ToString("N");
     int serial=600;
     float tick,lastOrder;
-    public CafeServer(string secret,Cafe.Seat[] seats,int[] costs,bool localOnly){
+    public CafeServer(string secret,Cafe.Seat[] seats,int[] costs,bool localOnly,bool internet=false){
         places=seats;prices=costs;code=secret;
+        if(internet)return;
         listener=new TcpListener(localOnly?IPAddress.Loopback:IPAddress.Any,RoomWire.Port);listener.Start(16);
     }
-    public void Dispose(){listener.Stop();foreach(var g in guests)g.link.Dispose();}
+    readonly HashSet<string> kicked=new HashSet<string>();
+    public Action<string> remove;
+    public void Accept(RoomWire link){
+        if(guests.Count>=26)link.Dispose();else guests.Add(new Guest{link=link});
+    }
+    public void Dispose(){listener?.Stop();foreach(var g in guests)g.link.Dispose();}
+    public static bool Private(IPAddress address){
+        var b=address.GetAddressBytes();
+        return b.Length==4&&(b[0]==127||b[0]==10||b[0]==192&&b[1]==168||b[0]==172&&b[1]>=16&&b[1]<=31);
+    }
+    float rosterAt;
     public void Pump(){
-        if(listener.Pending()){
+        if(listener!=null&&listener.Pending()){
             var conn=listener.AcceptTcpClient();
-            if(guests.Count>=16)conn.Close();else guests.Add(new Guest{link=new RoomWire(conn)});
+            if(!Private(((IPEndPoint)conn.Client.RemoteEndPoint).Address)||guests.Count>=16)conn.Close();else guests.Add(new Guest{link=new RoomWire(conn)});
         }
-        foreach(var g in guests)g.link.Poll(p=>Handle(g,p));
+        foreach(var g in guests.ToArray())g.link.Poll(p=>Handle(g,p));
         for(int i=guests.Count-1;i>=0;i--){
             var g=guests[i];
             if(g.link.closed){
+                if(g.Id!=0&&g.link.identity!=null&&!kicked.Contains(g.link.identity)){
+                    if(g.until==0){Hang(g);g.until=Time.realtimeSinceStartup+35;}
+                    if(Time.realtimeSinceStartup<g.until)continue;
+                    remove?.Invoke(g.link.identity);
+                }
                 LeaveTable(g);Hang(g);guests.RemoveAt(i);
                 if(g.Id!=0)Broadcast(new Packet("gone",g.Id));
             }
         }
         float now=Time.realtimeSinceStartup;
+        if(now>=rosterAt){
+            rosterAt=now+1;
+            foreach(var x in guests)if(x.Id!=0)Broadcast(new Packet("member",x.Id,x.name){b=x.ready?1:0,c=x.link.closed?1:0});
+        }
         if(now<tick)return;tick=now+.066f;
         foreach(var g in guests){
             if(g.Id==0)continue;
@@ -101,16 +126,45 @@ public sealed class CafeServer : IDisposable {
         if(now-g.window>1){g.window=now;g.messages=0;}
         if(++g.messages>105){g.link.Dispose();return;}
         if(g.Id==0){
-            if(p.op!="join"||p.text!=code||p.a<0||p.a>=7||guests.FindAll(x=>x.Id!=0).Count>=12){g.link.Dispose();return;}
+            if(p.c!=Packet.Version||p.op!="join"||p.text!=code||p.a<0||p.a>=7){g.link.Dispose();return;}
+            if(g.link.identity!=null){
+                if(kicked.Contains(g.link.identity)){g.link.Dispose();return;}
+                var old=guests.Find(x=>x!=g&&x.Id>0&&x.link.identity==g.link.identity);
+                if(old!=null){
+                    var id=old.Id;
+                    Hang(old);old.link.Dispose();old.link=g.link;old.link.id=id;old.until=0;
+                    guests.Remove(g);
+                    old.Send(new Packet("hello",id){pos=Place(old)});
+                    foreach(var match in matches)if(match.Includes(old))State(match);
+                    return;
+                }
+            }
+            if(guests.FindAll(x=>x.Id!=0).Count>=12){g.link.Dispose();return;}
+            if(listener!=null)g.link.owner=p.proof==ownerTicket;
             g.link.id=++serial;
+            g.name=System.Text.RegularExpressions.Regex.Replace(p.label??"","[^\\p{L}0-9 _-]","").Trim();
+            if(g.name.Length>16)g.name=g.name.Substring(0,16);
+            if(g.name.Length==0)g.name="Friend";
+            rosterAt=0;
             g.pose=new Packet("pose",p.a){pos=spawn+Vector3.right*((g.Id-601)%4)*.65f};
             g.Send(new Packet("hello",g.Id){pos=spawn+Vector3.right*((g.Id-601)%4)*.65f});
             return;
+        }
+        if(p.op!="move"&&p.op!="voice"){
+            if(p.seq<=g.request)return;
+            g.request=p.seq;
         }
         var target=Find(p.a);
         if(target==g)target=null;
         var m=matches.Find(x=>x.Includes(g));
         switch(p.op){
+        case "ping":g.Send(new Packet("pong"){yaw=p.yaw});break;
+        case "ready":g.ready=!g.ready;rosterAt=0;break;
+        case "kick":
+            if(g.link.owner&&target!=null){
+                if(target.link.identity!=null){kicked.Add(target.link.identity);remove?.Invoke(target.link.identity);}
+                target.link.Dispose();
+            }break;
         case "move":
             if(p.pos.sqrMagnitude<10000 && Mathf.Abs(p.yaw)<1000 && (g.pose.pos-p.pos).sqrMagnitude<16){
                 g.pose.pos=p.pos;g.pose.yaw=p.yaw;g.pose.text=Mathf.Clamp(p.a,0,10).ToString();
