@@ -1,0 +1,173 @@
+[finalCloudHost]
+Loaded Environment once, active=Ahwa2006, cameras=1, listeners=1
+World interactions 30 stations 10
+Loaded Gameplay once, active=Ahwa2006, cameras=1, listeners=1
+Host TEST cloud response True
+Relay state Established
+Lobby member verified
+Host TEST joined True
+Host TEST seat claimed True
+Host TEST both seated True
+Host TEST sms True
+Host TEST call accepted True
+Host TEST voice path True
+Host TEST drink for friend True
+Host TEST actor consumer True
+Lobby member verified
+Host TEST handoff requested True
+Host TEST handoff True
+Host TEST sip True
+Host TEST deal True
+Host TEST private view True
+Host TEST round complete True
+Host TEST rematch True
+Host TEST disconnect True
+Host SESSION PASS ping 16
+
+[finalCloudGuest]
+Loaded Environment once, active=Ahwa2006, cameras=1, listeners=1
+World interactions 30 stations 10
+Loaded Gameplay once, active=Ahwa2006, cameras=1, listeners=1
+Client TEST code available True
+Relay state Established
+Client TEST cloud response True
+Client TEST joined True
+Client TEST seat claimed True
+Client TEST conflict True
+Client TEST both seated True
+Client TEST incoming True
+Client TEST call accepted True
+Client TEST voice path True
+Client TEST drink for friend True
+Relay state Established
+Client TEST authenticated resume True
+Client TEST handoff True
+Client TEST invite True
+Client TEST deal True
+Client TEST private view True
+Client TEST round complete True
+Client TEST rematch True
+Client SESSION PASS ping 233
+
+[expiredGuest]
+Loaded Environment once, active=Ahwa2006, cameras=1, listeners=1
+World interactions 30 stations 10
+Loaded Gameplay once, active=Ahwa2006, cameras=1, listeners=1
+Client TEST code available True
+Online room: JoinCodeNotFound
+Client TEST cloud response True
+
+[finalLanHost]
+Loaded Environment once, active=Ahwa2006, cameras=1, listeners=1
+World interactions 30 stations 10
+Loaded Gameplay once, active=Ahwa2006, cameras=1, listeners=1
+Host TEST joined True
+Host TEST seat claimed True
+Host TEST both seated True
+Host TEST sms True
+Host TEST call accepted True
+Host TEST voice path True
+Host TEST drink for friend True
+Host TEST actor consumer True
+Host TEST handoff requested True
+Host TEST handoff True
+Host TEST sip True
+Host TEST deal True
+Host TEST private view True
+Host TEST round complete True
+Host TEST rematch True
+Host TEST disconnect True
+Host SESSION PASS ping 50
+
+[finalLanGuest]
+Loaded Environment once, active=Ahwa2006, cameras=1, listeners=1
+World interactions 30 stations 10
+Loaded Gameplay once, active=Ahwa2006, cameras=1, listeners=1
+Client TEST wrong code rejected True
+Client TEST joined True
+Client TEST seat claimed True
+Client TEST conflict True
+Client TEST both seated True
+Client TEST incoming True
+Client TEST call accepted True
+Client TEST voice path True
+Client TEST drink for friend True
+Client TEST handoff True
+Client TEST invite True
+Client TEST deal True
+Client TEST private view True
+Client TEST round complete True
+Client TEST rematch True
+Client SESSION PASS ping 50
+
+[finalLanVisit]
+Loaded Environment once, active=Ahwa2006, cameras=1, listeners=1
+World interactions 30 stations 10
+Loaded Gameplay once, active=Ahwa2006, cameras=1, listeners=1
+CHECK ambient 23 True
+CHECK outgoing invite True
+CHECK NPC reply True
+CHECK stations True
+CHECK live audio True
+CHECK walk True
+CHECK reachable table True
+CHECK tea bill True
+CHECK 100 rounds True
+CHECK Snake True
+CHECK Snake loss True
+CHECK Ring Road True
+CHECK Ring Road loss True
+WARSHA CHECK PASS
+
+[finalLanAuthority]
+Loaded Environment once, active=Ahwa2006, cameras=1, listeners=1
+World interactions 30 stations 10
+Loaded Gameplay once, active=Ahwa2006, cameras=1, listeners=1
+AUTHORITY version rejected True
+AUTHORITY simultaneous chair True
+AUTHORITY late join True
+AUTHORITY 50ms pacing 20% synthetic loss and bystander exclusion True
+AUTHORITY spectator tiles True
+AUTHORITY spectator private state True
+AUTHORITY refuse handoff True
+AUTHORITY resume seat purchase and identity True
+AUTHORITY bill after stand True
+AUTHORITY duplicate gift rejected True
+AUTHORITY market purchase True
+AUTHORITY nonnegative balances True
+AUTHORITY twelve player cap True
+AUTHORITY reserve PC 1 True
+AUTHORITY reserve PC 2 True
+AUTHORITY reserve PC 3 True
+AUTHORITY reserve PC 4 True
+AUTHORITY reserve PC 5 True
+AUTHORITY reserve PC 6 True
+AUTHORITY reserve PC 7 True
+AUTHORITY reserve PC 8 True
+AUTHORITY reserve PC 9 True
+AUTHORITY reserve PC 10 True
+AUTHORITY PC conflict True
+AUTHORITY kick and reject reentry True
+AUTHORITY PASS
+
+[finalLanMarket]
+Loaded Environment once, active=Ahwa2006, cameras=1, listeners=1
+World interactions 30 stations 10
+Loaded Gameplay once, active=Ahwa2006, cameras=1, listeners=1
+Acoustics cafe-cyber distance=3.0 blocked=True
+Acoustics oven doorway distance=1.4 blocked=False
+Acoustics flat distance=2.0 blocked=True
+Acoustics tyre distance=2.8 blocked=False
+Acoustics roof distance=12.2 blocked=True
+Synthetic voice max error 0.0107 relay 493 bytes 935
+
+[previewReleaseMarket]
+Loaded Environment once, active=Ahwa2006, cameras=1, listeners=1
+World interactions 30 stations 10
+Acoustics cafe-cyber distance=3.0 blocked=True
+Acoustics oven doorway distance=1.4 blocked=False
+Acoustics flat distance=2.0 blocked=True
+Acoustics tyre distance=2.8 blocked=False
+Acoustics roof distance=12.2 blocked=True
+Synthetic voice max error 0.0107 relay 493 bytes 935
+
