@@ -6,6 +6,7 @@ public sealed class JulyStage : MonoBehaviour {
     Cafe cafe;
     void Awake(){cafe=GetComponent<Cafe>();}
     void LateUpdate(){if(cafe&&cafe.enabled)cafe.DrawPortraits();}
+    void OnGUI(){if(cafe&&cafe.enabled)cafe.JulyInk();}
     void OnDestroy(){if(!ReferenceEquals(cafe,null))cafe.ClearPortraits();}
 }
 
@@ -18,6 +19,13 @@ public partial class Cafe {
         public Vector3 previous;
         public JulyAction active;
         public uint serial;
+        Renderer[] tea,coffee;
+        public void Table(Transform glass,Transform mug,bool sipping){
+            tea??=glass.GetComponentsInChildren<Renderer>(true);
+            coffee??=mug.GetComponentsInChildren<Renderer>(true);
+            foreach(var r in tea)r.forceRenderingOff=sipping;
+            foreach(var r in coffee)r.forceRenderingOff=sipping;
+        }
         public void Show(int id,int index,Transform body,Transform sitter,Transform rest,int place,
                          bool visible,bool grounded,int pose,bool talking,Vector3? gaze,float dt){
             if(index!=castIndex||source!=body){
@@ -30,7 +38,7 @@ public partial class Cafe {
             var t=place<0?body:sitter;
             var velocity=(body.position-previous)/Mathf.Max(.001f,dt);
             previous=body.position;
-            var next=pose==10?JulyAction.Sip:pose>=1&&pose<=8?(JulyAction)pose:JulyAction.None;
+            var next=pose==11?JulyAction.Domino:pose==10?JulyAction.Sip:pose>=1&&pose<=8?(JulyAction)pose:JulyAction.None;
             if(next!=active){active=next;serial++;}
             rig.Apply(new JulyPose{
                 actorId=id,seatId=place,position=t.position,rotation=t.rotation,
@@ -46,6 +54,7 @@ public partial class Cafe {
     readonly Dictionary<int,Display> portraits=new Dictionary<int,Display>();
     readonly List<int> retired=new List<int>();
     Transform seatedModel,restModel;
+    float lastTile;
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     static void ShowCast(){
         if(ArtFlag("-classicRig")||ArtFlag("-castReview")||ArtFlag("-artProof"))return;
@@ -70,13 +79,16 @@ public partial class Cafe {
             var at=a.chair<0?a.body.position:a.seated.position;
             float distance=Vector3.Distance(pos,at);
             if(distance<range){range=distance;target=at+Vector3.up*(a.chair<0?1.59f:1.26f);}
+            // Use the same sip marker to hide the table glass while it is in the hand.
+            Actor(pair.Key).Table(a.tea,a.coffee,a.gesture==10);
             Actor(pair.Key).Show(pair.Key,a.skin,a.body,a.seated,a.arm,a.chair,true,true,a.gesture,false,
                 distance<3.2f?pos+Vector3.up*(seat==null?1.59f:1.26f):(Vector3?)null,dt);
         }
         retired.Clear();
         foreach(var pair in portraits)if(pair.Key!=0&&!others.ContainsKey(pair.Key))retired.Add(pair.Key);
         foreach(int id in retired){portraits[id].rig.Dispose();portraits.Remove(id);}
-        int pose=phone.open?9:sipping>0?10:gestureUntil>Time.time?gesture:0;
+        if(domino&&Input.GetKeyDown(KeyCode.Return))lastTile=Time.time+.64f;
+        int pose=phone.open?9:sipping>0?10:domino&&lastTile>Time.time?11:gestureUntil>Time.time?gesture:0;
         Actor(0).Show(0,skin,hero,seatedModel,restModel,seat==null?-1:System.Array.IndexOf(seats,seat),
             seat==null?hero.gameObject.activeInHierarchy:seatedModel.gameObject.activeInHierarchy,
             controller.isGrounded||paused||Mathf.Abs(controller.velocity.y)<.01f,pose,call!=0,target,dt);

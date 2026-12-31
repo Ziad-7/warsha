@@ -27,7 +27,8 @@ function New-Print($name,$title,$sub,$bg,$fg,$trim){
   $x=$rng.Next(512);$y=$rng.Next(192)
   $im.SetPixel($x,$y,(Convert-Ink $bg))
  }
- $im.Save((Join-Path (Get-Location) "Assets/Warsha/Presentation/$name.png"),[Drawing.Imaging.ImageFormat]::Png)
+ $dir=if($name -eq "Room"){"Assets/Warsha/Presentation/Resources"}else{"Assets/Warsha/Presentation"}
+ $im.Save((Join-Path (Get-Location) "$dir/$name.png"),[Drawing.Imaging.ImageFormat]::Png)
  $im.Dispose()
 }
 New-Print 'Patch' 'كاوتش عم صبري' 'لحام بارد   •   ضبط هواء' '203F42' 'FFE4A5' 'D37548'

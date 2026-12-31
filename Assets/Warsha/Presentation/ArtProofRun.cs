@@ -48,7 +48,7 @@ public partial class Cafe {
             Shot(key+"Flat",new(-27,1.52f,12.6f),new(-25.4f,.84f,10.45f));
             Shot(key+"Roof",new(17,14.15f,1.1f),new(11,4,-11));
         }
-        Debug.Log("ART complete");Application.Quit();
+        bool pass=ArtWalk();Debug.Log("ART complete "+pass);Application.Quit(pass?0:3);
     }
     IEnumerator ProofCast(){
         int count=ArtFlag("-prototype")?1:7;
@@ -65,7 +65,7 @@ public partial class Cafe {
         view.orthographic=true;view.orthographicSize=count==1?1.1f:1.7f;view.farClipPlane=12;
         camera.SetPositionAndRotation(new Vector3(0,65.91f,-6),Quaternion.identity);
         RenderSettings.sun.transform.rotation=Quaternion.Euler(35,20,0);
-        foreach(string shot in new[]{"Front","Side","Back","Walk","Run","Wave","Phone","Interrupted","Seated","Sip","Stand"}){
+        foreach(string shot in new[]{"Front","Side","Back","Walk","Run","Wave","Point","Laugh","Greet","Domino","Phone","Interrupted","Seated","Sip","Stand"}){
             for(int j=0;j<30;j++){
                 for(int i=0;i<count;i++){
                     refPose(i,j,shot);
@@ -85,11 +85,11 @@ public partial class Cafe {
         Debug.Log("ART verified poses "+count);Application.Quit();
         void refPose(int i,int j,string shot){
             ref var p=ref poses[i];
-            p.seatId=shot=="Seated"||shot=="Sip"?i:-1;
+            p.seatId=shot=="Seated"||shot=="Sip"||shot=="Domino"?i:-1;
             p.rotation=Quaternion.Euler(0,shot=="Side"?90:shot=="Back"?180:shot=="Walk"||shot=="Run"?65:shot=="Sip"||shot=="Phone"?34:0,0);
             p.localVelocity=Vector3.back*(shot=="Walk"?2.12f:shot=="Run"?4.45f:0);
             p.phoneOpen=shot=="Phone";
-            if(j==0){p.sequence++;p.action=shot=="Wave"?JulyAction.Wave:shot=="Sip"?JulyAction.Sip:shot=="Interrupted"?JulyAction.Point:JulyAction.None;}
+            if(j==0){p.sequence++;p.action=shot=="Interrupted"?JulyAction.Point:System.Enum.TryParse<JulyAction>(shot,out var a)?a:JulyAction.None;}
             if(j==10&&shot=="Interrupted"){p.sequence++;p.action=JulyAction.Handoff;}
             rigs[i].Apply(p,1f/60);
         }

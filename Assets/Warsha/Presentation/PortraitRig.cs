@@ -128,7 +128,9 @@ public sealed class PortraitRig {
         obj.SetActive(false);return obj;
     }
     public void Dispose(){
-        Object.Destroy(root.gameObject);Object.Destroy(mesh);foreach(var p in props)Object.Destroy(p);
+        if(root)Object.Destroy(root.gameObject);
+        if(mesh)Object.Destroy(mesh);
+        foreach(var p in props)if(p)Object.Destroy(p);
     }
     public void Reset(){
         last=0;phase=pace=sit=time=0;age=10;action=JulyAction.None;owner=-1;
