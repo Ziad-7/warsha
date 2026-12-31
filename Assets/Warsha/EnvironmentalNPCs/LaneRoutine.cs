@@ -11,7 +11,7 @@ namespace Warsha.EnvironmentArt
         public float offset;
         public float bob = .02f;
         public float heading;
-        public enum Action { Travel, Sway, Steam, Turn }
+        public enum Action { Travel, Sway, Steam, Turn, Spin }
         public Action action;
         Vector3 origin, position;
         Quaternion rotation;
@@ -30,6 +30,9 @@ namespace Warsha.EnvironmentArt
             float t = Time.time * speed + offset;
             switch (action)
             {
+                case Action.Spin:
+                    transform.localRotation = rotation * Quaternion.Euler(0,0,t*490f);
+                    return;
                 case Action.Sway:
                     transform.localRotation = rotation * Quaternion.Euler(0,0,Mathf.Sin(t)*bob);
                     return;

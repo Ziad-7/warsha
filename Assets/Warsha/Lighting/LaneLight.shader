@@ -1,5 +1,7 @@
 Shader "Warsha/LaneLight" {
 Properties {
+    _LaneProbes("Baked sky and bounce",3D)="white" {}
+    _Motion("Motion", Float)=0
     _BaseMap("Paint", 2D)="white" {}
     _Lit("Sunlight",Float)=1
     _Cull("Cull",Float)=0
@@ -12,14 +14,16 @@ SubShader {
         Cull Off
         HLSLPROGRAM
         #pragma vertex vert
+        #pragma multi_compile_instancing
         #pragma fragment frag
         #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE
         #pragma multi_compile_fragment _ _SHADOWS_SOFT
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
         TEXTURE2D(_BaseMap); SAMPLER(sampler_BaseMap);
+        TEXTURE3D(_LaneProbes); SAMPLER(sampler_LaneProbes);
         CBUFFER_START(UnityPerMaterial)
-        float _Lit;
+        float _Lit, _Motion;
         CBUFFER_END
         float _AhwaNight;
         float4 _AhwaCars;
@@ -27,11 +31,17 @@ SubShader {
             float3 delta=p-lamp;
             return saturate(1-dot(delta,delta)*fall);
         }
-        struct Input {float4 pos:POSITION; float3 normal:NORMAL; float2 uv:TEXCOORD0; float4 col:COLOR;};
+        struct Input {float4 pos:POSITION; float3 normal:NORMAL; float2 uv:TEXCOORD0; float4 col:COLOR; UNITY_VERTEX_INPUT_INSTANCE_ID };
         struct Output {float4 pos:SV_POSITION;float3 p:TEXCOORD0;float3 n:TEXCOORD1;float2 uv:TEXCOORD2;half3 tint:COLOR;};
         Output vert(Input i){
+            UNITY_SETUP_INSTANCE_ID(i);
             Output o;
             o.p=TransformObjectToWorld(i.pos.xyz);
+            float t=_Time.y;
+            if(_Motion==1) o.p.x+=.062*sin(o.p.y*2+t*1.7+o.p.z)*saturate((o.p.y-1.9)*.6);
+            if(_Motion==2) o.p.z+=.095*sin(t*1.37+o.p.z)*saturate(6.6-o.p.y)*step(5.3,o.p.y)*sin(i.pos.x*.19635);
+            if(_Motion==3) o.p.y+=.13*sin(t*13)*saturate((abs(i.pos.x)-.09)*4);
+            if(_Motion==4 && i.pos.y<.175) o.p.z+=.045*sin(t*8)*sign(i.pos.z*i.pos.x)*saturate((.18-i.pos.y)*7);
             o.pos=TransformWorldToHClip(o.p);
             o.n=TransformObjectToWorldNormal(i.normal);
             o.tint=i.col.rgb;
@@ -62,8 +72,26 @@ SubShader {
             float stair = pool(p,float3(29,8,11),.04);
             float flicker = 1-.12*step(.985,sin(_Time.y*7))*step(.8,sin(_Time.y*43));
             night += half3(1,.66,.34)*(counter*flicker+service+garden*.78+roof*.55+stair*.45);
+            float3 coord=(p+float3(32,0,18))/float3(64,16,36);
+            half4 probes=SAMPLE_TEXTURE3D(_LaneProbes,sampler_LaneProbes,coord);
+            half weight=saturate(min(min(coord.x,1-coord.x),min(coord.z,1-coord.z))*20);
+            light*=lerp(1,.69+.31*probes.r,weight);
+            night+=weight*(probes.g*half3(.4,.22,.09)+probes.b*half3(.055,.17,.30));
             light=lerp(light,night,_AhwaNight);
             half3 color=paint.rgb*i.tint*lerp(half3(1.12,1.12,1.12),light,_Lit);
+            if(_Motion==5) color*=1+_AhwaNight*(.14+.1*sin(_Time.y*3+i.uv.x*5));
+            if(_Motion==6) {
+                float2 q=i.uv-.5;
+                float2 ball=float2(.34*sin(_Time.y*1.13),.2*sin(_Time.y*2.87));
+                half3 pitch=half3(.06,.31+.06*step(.5,frac(q.x*8)),.07);
+                pitch+=.48*step(min(abs(q.x),abs(length(q*float2(1,.83))-.148)),.007);
+                for(int j=0;j<8;j++){
+                    float2 p0=float2((j%4-1.5)*.19+.075*sin(_Time.y*1.6+j), (j/4-.5)*.39+.105*cos(_Time.y*2+j));
+                    pitch=lerp(pitch,j%2==0?half3(.92,.17,.08):half3(.94,.93,.8),step(length(q-p0),.032));
+                }
+                color=lerp(pitch,1,step(length(q-ball),.023))*(.90+.09*sin(q.y*169+_Time.y*9));
+            }
+            if(_Motion==7)color*=1-.25*step(.965,sin(_Time.y*11))*step(.8,sin(_Time.y*51));
             float haze=smoothstep(10,115,distance(i.p,_WorldSpaceCameraPos));
             return half4(lerp(color,lerp(half3(.74,.68,.54),half3(.02,.03,.06),_AhwaNight),.78*haze),1);
         }
@@ -72,6 +100,3 @@ SubShader {
     UsePass "Universal Render Pipeline/Lit/ShadowCaster"
 }
 }
-
-
-

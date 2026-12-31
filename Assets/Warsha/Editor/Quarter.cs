@@ -62,7 +62,11 @@ public static partial class Quarter {
             var t=Node(pair.Key,0,0,0);
             t.gameObject.AddComponent<MeshFilter>().sharedMesh=mesh;
             var renderer=t.gameObject.AddComponent<MeshRenderer>();
-            renderer.sharedMaterial=Lit(pair.Key);
+            int motion=root.name switch {
+                "PowerSpan"=>2,"Pigeon"=>3,"AlleyCat"=>4,"MatchScreen"=>6,
+                "Tube" when pair.Key=="Glow"=>7,_=>pair.Key=="Lane"?5:0
+            };
+            renderer.sharedMaterial=motion==0?Lit(pair.Key):Motion(pair.Key,motion);
             if(pair.Key=="Glow" || pair.Key=="Lane" || mesh.bounds.size.magnitude<1.2f)
                 renderer.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
         }
@@ -112,7 +116,7 @@ public static partial class Quarter {
             if(previous.isDirty)throw new System.InvalidOperationException("Save environment edits first");
             EditorSceneManager.CloseScene(previous,true);
         }
-        foreach(var dir in new[]{"Scenes","Props","Architecture","Environment"})Directory.CreateDirectory(Root+dir);
+        foreach(var dir in new[]{"Scenes","Props","Architecture","Environment","Materials","EnvironmentAudio"})Directory.CreateDirectory(Root+dir);
         AssetDatabase.Refresh();
         var s=EditorSceneManager.NewScene(NewSceneSetup.EmptyScene,NewSceneMode.Additive);
         SceneManager.SetActiveScene(s);
@@ -142,7 +146,7 @@ public static partial class Quarter {
             Stage8();
             Stage9();
             Stage10();
-            // stages
+            DetailPass();
             AssetDatabase.SaveAssets();
             if(!EditorSceneManager.SaveScene(s,PathName))throw new IOException(PathName);
         }finally{SceneManager.SetActiveScene(active);}
@@ -435,7 +439,11 @@ public static partial class Quarter {
         for(int i=0;i<3;i++){
             float x=i==2?14.45f:5+i*5;
             Begin(names[i]);
-            Wall(0,1.53f,0,4.4f,3.06f,.14f);
+            if(i==0){
+                Wall(-1.16f,1.53f,0,2.08f,3.06f,.14f);
+                Wall(1.59f,1.53f,0,1.22f,3.06f,.14f);
+                Wall(.43f,2.68f,0,1.1f,.76f,.14f);
+            }else Wall(0,1.53f,0,4.4f,3.06f,.14f);
             Wall(-2.14f,1.53f,1.5f,.12f,3.06f,3);
             if(i!=1)Wall(2.14f,1.53f,1.5f,.12f,3.06f,3);
             Wall(0,3.15f,1.5f,4.55f,.18f,3.25f);
@@ -450,10 +458,10 @@ public static partial class Quarter {
             Solid(-.86f,.49f,2.52f,2.24f,.96f,.68f);
             Box(-.86f,.985f,2.52f,2.31f,.075f,.73f,"BD9569");
             if(i==0){
-                Box(-.98f,1.16f,.49f,2.14f,2.3f,.82f,"B68265","Brick");
-                Box(-.98f,1.22f,.91f,1.53f,.69f,.05f,"31251A");
-                Box(-.98f,.96f,.94f,1.35f,.09f,.07f,"CE5E29","Glow");
-                Solid(-.98f,1.16f,.49f,2.14f,2.3f,.82f);
+                Box(-1.13f,1.16f,.49f,1.82f,2.3f,.82f,"B68265","Brick");
+                Box(-1.13f,1.22f,.91f,1.53f,.69f,.05f,"31251A");
+                Box(-1.13f,.96f,.94f,1.35f,.09f,.07f,"CE5E29","Glow");
+                Solid(-1.13f,1.16f,.49f,1.82f,2.3f,.82f);
                 for(int j=0;j<6;j++)for(int k=0;k<3;k++)Round(-1.8f+j*.35f,1.04f+.047f*k,2.53f,.318f,.05f,k==2?"DEAD65":"B47C47");
             }else if(i==1){
                 for(int j=0;j<3;j++){
@@ -567,27 +575,12 @@ public static partial class Quarter {
         Box(0,.86f,.56f,.21f,.17f,.1f,"FFE6AF");
         Finish();
         var s0=SceneManager.GetActiveScene();
-        var people=GameObject.Find("Giza");
-        if(!people)throw new System.InvalidOperationException("Open Ahwa2006 as the active reference before baking");
-        for(int i=0;i<3;i++){
-            var person=Object.Instantiate(people.transform.Find(i==1?"Neighbour_02":"Neighbour_01").gameObject);
-            SceneManager.MoveGameObjectToScene(person,s0);
-            person.name=i==0?"Bread queue":i==1?"Fruit seller":"Shopper";
-            person.transform.position=i==0?new Vector3(1,0,14):i==1?new Vector3(9.2f,0,11):new Vector3(16,0,14.85f);
-            var r=person.AddComponent<LaneRoutine>();
-            if(i==1){
-                person.transform.rotation=Quaternion.Euler(0,90,0);
-                r.action=LaneRoutine.Action.Turn;r.bob=29;r.speed=.7f;
-            }else{
-                r.heading=180;r.pause=3.6f;r.speed=i==0?1.04f:.83f;
-                r.stops=i==0?new[]{new Vector3(4.25f,0,14),new Vector3(4.25f,0,12.93f),new Vector3(4.25f,0,14),person.transform.position}
-                    :new[]{new Vector3(10,0,14.85f),new Vector3(10,0,13.25f),new Vector3(10,0,14.85f),person.transform.position};
-            }
-        }
+        Market();
         var cat=Actor("AlleyCat",new Vector3(-4,0,13));
         cat.stops=new[]{new Vector3(3,0,13),new Vector3(-4,0,13)};cat.speed=.72f;
         var bike=Actor("DeliveryBike",new Vector3(8,0,-7.65f));
         bike.stops=new[]{new Vector3(3,0,-7.65f),new Vector3(8,0,-7.65f)};
+        Person("Courier",new Vector3(0,.028f,-.154f),0,bike.transform);
         bike.pause=6;bike.speed=1.8f;bike.bob=0;
         for(int i=0;i<4;i++){
             var bird=Actor("Pigeon",new Vector3(-18+i,6+i*.43f,10));
