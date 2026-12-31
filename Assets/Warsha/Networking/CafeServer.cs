@@ -1,0 +1,164 @@
+using System;
+using System.Net;
+using System.Net.Sockets;
+using System.Collections.Generic;
+using UnityEngine;
+
+public sealed class CafeServer : IDisposable {
+    class Guest {
+        public RoomWire link;
+        public Packet pose;
+        public bool incoming;public int chair=-1,order=-1,sips,bill,call,ring,challenge;
+        public float ringAt,readyAt,window;
+        public int messages;
+        public int payer;public int Id=>link.id;
+        public void Send(Packet p)=>link.Send(p);
+    }
+    class Match {
+        public Guest one,two,turn;
+        public DominoRound game=new DominoRound();
+        public HashSet<int> again=new HashSet<int>();
+        public bool Includes(Guest g)=>g==one||g==two;
+    }
+    readonly List<Guest> guests=new List<Guest>();
+    readonly List<Match> matches=new List<Match>();
+    readonly Cafe.Seat[] places;
+    readonly int[] prices;
+    readonly TcpListener listener;
+    readonly string code;
+    int serial=600;
+    float tick,lastOrder;
+    public CafeServer(string secret,Cafe.Seat[] seats,int[] costs,bool localOnly){
+        places=seats;prices=costs;code=secret;
+        listener=new TcpListener(localOnly?IPAddress.Loopback:IPAddress.Any,RoomWire.Port);listener.Start(16);
+    }
+    public void Dispose(){listener.Stop();foreach(var g in guests)g.link.Dispose();}
+    public void Pump(){
+        if(listener.Pending()){
+            var conn=listener.AcceptTcpClient();
+            if(guests.Count>=16)conn.Close();else guests.Add(new Guest{link=new RoomWire(conn)});
+        }
+        foreach(var g in guests)g.link.Poll(p=>Handle(g,p));
+        for(int i=guests.Count-1;i>=0;i--){
+            var g=guests[i];
+            if(g.link.closed){
+                LeaveTable(g);Hang(g);guests.RemoveAt(i);
+                if(g.Id!=0)Broadcast(new Packet("gone",g.Id));
+            }
+        }
+        float now=Time.realtimeSinceStartup;
+        if(now<tick)return;tick=now+.066f;
+        foreach(var g in guests){
+            if(g.Id==0)continue;
+            if(g.ring!=0&&now-g.ringAt>23)Hang(g);
+            if(g.readyAt>0&&now>=g.readyAt){g.readyAt=0;g.sips=3;var payer=Find(g.payer);(payer??g).bill+=prices[g.order];}
+            g.Send(new Packet("bill",g.bill));g.pose.id=g.Id;g.pose.b=g.chair;g.pose.c=g.sips;g.pose.d=g.order;
+            Broadcast(g.pose);
+            if(g==guests[0])Broadcast(new Packet("alive"));
+        }
+    }
+    void Broadcast(Packet p){foreach(var g in guests)if(g.Id>0)g.Send(p);}
+    Guest Find(int id)=>id>0?guests.Find(g=>g.Id==id):null;
+    Vector3 Place(Guest g)=>g.chair<0?g.pose.pos:places[g.chair].Place;
+    bool Same(Guest a,Guest b)=>b!=null&&a!=b&&a.chair>=0&&b.chair>=0&&
+        (places[a.chair].Cup-places[b.chair].Cup).sqrMagnitude<.9f;
+    void Message(Guest g,string s)=>g.Send(new Packet("note",0,s));
+    void Hang(Guest g){
+        var other=Find(g.call!=0?g.call:g.ring);
+        if(other!=null){other.Send(new Packet("end",g.Id));other.call=other.ring=0;}
+        if(g.call!=0||g.ring!=0)g.Send(new Packet("end"));
+        g.call=g.ring=0;
+    }
+    void End(Guest g){
+        var m=matches.Find(x=>x.Includes(g));if(m==null)return;
+        matches.Remove(m);m.one.Send(new Packet("finish"));m.two.Send(new Packet("finish"));
+    }
+    void LeaveTable(Guest g){
+        End(g);g.challenge=0;
+        foreach(var other in guests)if(other.challenge==g.Id)other.challenge=0;
+        g.chair=g.order=-1;g.sips=g.bill=0;g.readyAt=0;
+    }
+    void State(Match m){
+        var game=m.game;
+        foreach(var g in guests){
+            if(g.Id==0)continue;
+            bool a=g==m.one;bool watching=!m.Includes(g);
+            if(watching)continue;
+            var other=a?m.two:m.one;
+            g.Send(new Packet("board",other.Id,game.done?(game.message=="Draw"?"Draw":(game.message=="You win")==a?"You win":"You lose"):
+                (m.turn==g?"Your turn":"Waiting for opponent")){
+                id=m.turn.Id,b=(a?game.rival:game.hand).Count,c=a?game.wins:game.losses,d=a?game.losses:game.wins,
+                tiles=(a?game.hand:game.rival).ToArray(),chain=game.chain.ToArray(),yaw=game.done?1:0});
+        }
+    }
+    void Handle(Guest g,Packet p){
+        float now=Time.realtimeSinceStartup;
+        if(now-g.window>1){g.window=now;g.messages=0;}
+        if(++g.messages>105){g.link.Dispose();return;}
+        if(g.Id==0){
+            if(p.op!="join"||p.text!=code||p.a<0||p.a>=7||guests.FindAll(x=>x.Id!=0).Count>=12){g.link.Dispose();return;}
+            g.link.id=++serial;
+            g.pose=new Packet("pose",p.a){pos=spawn};
+            g.Send(new Packet("hello",g.Id){pos=spawn+Vector3.right*((g.Id-601)%4)*.65f});
+            return;
+        }
+        var target=Find(p.a);
+        if(target==g)target=null;
+        var m=matches.Find(x=>x.Includes(g));
+        switch(p.op){
+        case "move":
+            if(p.pos.sqrMagnitude<10000 && Mathf.Abs(p.yaw)<1000 && (g.pose.pos-p.pos).sqrMagnitude<16){
+                g.pose.pos=p.pos;g.pose.yaw=p.yaw;g.pose.text=Mathf.Clamp(p.a,0,10).ToString();
+            }break;
+        case "seat":
+            if(g.chair>=0||p.a<0||p.a>=places.Length||(places[p.a].Place-g.pose.pos).sqrMagnitude>4){Message(g,"Move closer");break;}
+            if(guests.Exists(x=>x.chair==p.a)){Message(g,"Seat taken");break;}
+            g.chair=p.a;break;
+        case "stand":LeaveTable(g);break;
+        case "buy":
+            var buyer=p.b==0?g:Find(p.b);
+            if(buyer==null||buyer!=g&&!Same(g,buyer)||buyer.chair<0||buyer.order!=-1||p.a<0||p.a>=prices.Length)break;
+            buyer.order=p.a;lastOrder=Mathf.Max(now,lastOrder)+2.4f;buyer.readyAt=lastOrder;
+            buyer.payer=g.Id;
+            break;
+        case "sip":if(g.sips>0&&--g.sips==0)g.order=-1;break;
+        case "pay":Message(g,"Settled "+g.bill+" LE");g.bill=0;break;
+        case "sms":
+            if(target!=null&&p.text!=null&&p.text.Length>0&&p.text.Length<=55){target.Send(new Packet("sms",g.Id,p.text));Message(g,"Delivered to room link");}
+            else Message(g,"Contact unavailable");break;
+        case "dial":
+            if(target==null||target.ring!=0||target.call!=0||g.ring!=0||g.call!=0){Message(g,"Line busy");break;}
+            g.incoming=false;target.incoming=true;g.ring=target.Id;target.ring=g.Id;g.ringAt=target.ringAt=now;
+            target.Send(new Packet("ring",g.Id));g.Send(new Packet("dialing",target.Id));break;
+        case "answer":
+            if(target!=null&&g.ring==target.Id&&target.ring==g.Id&&g.incoming){
+                g.call=target.Id;target.call=g.Id;g.ring=target.ring=0;
+                g.Send(new Packet("call",target.Id));target.Send(new Packet("call",g.Id));
+            }break;
+        case "hang":Hang(g);break;
+        case "voice":
+            if(p.text==null||p.text.Length!=1280||g.ring!=0)break;
+            foreach(var peer in guests)if(peer.Id!=0&&peer!=g&&(g.call!=0?peer.Id==g.call:peer.call==0&&
+                Vector3.Distance(Place(g),Place(peer))<(p.a==1?3:14)))peer.Send(new Packet("audio",g.Id,p.text){b=g.call!=0?2:p.a==1?1:0});
+            break;
+        case "challenge":
+            var foe=guests.Find(x=>Same(g,x)&&!matches.Exists(r=>r.Includes(x)));
+            if(m!=null||foe==null){Message(g,"A second player must sit at this table");break;}
+            foe.challenge=g.Id;foe.Send(new Packet("offer",g.Id));Message(g,"Challenge sent");break;
+        case "decline":Find(g.challenge)?.Send(new Packet("note",0,"Challenge declined"));g.challenge=0;break;
+        case "accept":
+            if(m!=null||!Same(g,target)||g.challenge!=p.a||matches.Exists(r=>r.Includes(target)))break;
+            m=new Match{one=target,two=g,turn=target};matches.Add(m);g.challenge=target.challenge=0;m.game.Deal();State(m);break;
+        case "play":
+            if(m==null||m.turn!=g||m.game.done||p.a< -1)break;
+            if(!m.game.Move(p.a,p.b==1,g==m.one)){Message(g,"Illegal move");break;}
+            m.turn=g==m.one?m.two:m.one;State(m);break;
+        case "rematch":
+            if(m==null||!m.game.done)break;
+            m.again.Add(g.Id);Message(g,"Rematch requested");
+            if(m.again.Count==2){m.again.Clear();m.game.Deal();State(m);}break;
+        case "quitgame":End(g);break;
+        }
+    }
+    public Vector3 spawn;
+}
