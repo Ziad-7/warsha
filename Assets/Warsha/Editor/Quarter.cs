@@ -65,6 +65,12 @@ public static partial class Quarter {
     static void Wall(float x,float y,float z,float w,float h,float d){
         Box(x,y,z,w,h,d,"EBD4B4","Stucco"); Solid(x,y,z,w,h,d);
     }
+    static void Wheels(float spacing,float width){
+        for(int i=-1;i<=1;i+=2)for(int j=-1;j<=1;j+=2){
+            Box(i*spacing,.335f,j*width,.335f,.21f,.335f,"19191C","Paint",0,"Cylinder",90);
+            Box(i*spacing,.335f,j*(width+.11f),.18f,.038f,.18f,"969A94","Paint",0,"Cylinder",90);
+        }
+    }
     public static void Build(){
         if(Application.isPlaying)throw new System.InvalidOperationException();
         var active=SceneManager.GetActiveScene();
@@ -96,6 +102,7 @@ public static partial class Quarter {
             Place("TeaStool",-21f,0,4.82f);
             Place("TeaStool",-21f,0,3.98f,180);
             Stage3();
+            Stage4();
             // stages
             AssetDatabase.SaveAssets();
             if(!EditorSceneManager.SaveScene(s,PathName))throw new IOException(PathName);
@@ -174,5 +181,95 @@ public static partial class Quarter {
         Finish("Architecture");
         Place("StaffAnnex",-1,0,9.4f,0,"Architecture");
         Place("TeaCabinet",-2.6f,2.08f,9.52f,180);
+    }
+    static void Stage4(){
+        Begin("MahattaMicrobus");
+        Box(0,.69f,0,4.62f,.73f,1.76f,"E0DAC5");
+        Box(0,1.46f,0,4.48f,.88f,1.68f,"36474C");
+        Box(0,1.95f,0,4.56f,.12f,1.76f,"F4ECD7");
+        for(int s=-1;s<=1;s+=2){
+            Box(0,.81f,s*.887f,4.6f,.17f,.02f,"287B9C");
+            Box(0,.69f,s*.887f,4.6f,.04f,.02f,"C05634");
+            for(int j=0;j<6;j++)Box(-2.22f+j*.89f,1.47f,s*.837f,.073f,.9f,.07f,"E3DCC9");
+            Box(s*2.31f,.41f,0,.15f,.17f,1.84f,"343435");
+            Box(2.32f,.71f,s*.61f,.04f,.19f,.35f,"FFF0C7");
+            Box(-2.32f,.75f,s*.72f,.04f,.36f,.18f,"A83526");
+            Box(1.86f,1.27f,s*.99f,.11f,.24f,.19f,"252824");
+            Box(1.86f,1.24f,s*.9f,.04f,.04f,.19f,"252824");
+            for(int i=0;i<3;i++)Box(-.9f+i*.94f,.96f,s*.9f,.18f,.043f,.04f,"333337");
+        }
+        for(int i=0;i<4;i++)Box(2.324f,.61f+i*.06f,0,.04f,.04f,.79f,"252928");
+        Wheels(1.49f,.84f);
+        Solid(0,1,0,4.65f,2,1.8f);
+        Finish();
+        Place("MahattaMicrobus",-22,0,-13.42f,180);
+        Begin("GizaTaxi");
+        Box(0,.64f,0,4.12f,.65f,1.66f,"272729");
+        Box(-.15f,1.22f,0,2.36f,.55f,1.51f,"44575B");
+        Box(-.15f,1.53f,0,2.4f,.1f,1.55f,"ECE2CD");
+        Box(.18f,1.67f,0,.42f,.19f,.18f,"E8BD58");
+        for(int s=-1;s<=1;s+=2){
+            Box(-.15f,.71f,s*.836f,2.46f,.48f,.025f,"F5EEE0");
+            for(int i=-1;i<=1;i++)Box(-.15f+i*1.15f,1.22f,s*.754f,.068f,.58f,.052f,"29292A");
+            Box(s*2.06f,.43f,0,.12f,.13f,1.72f,"A9AEA9");
+            Box(2.07f,.76f,s*.57f,.04f,.19f,.32f,"F7E6BE");
+            Box(-2.07f,.77f,s*.57f,.04f,.18f,.35f,"BA3A21");
+        }
+        Wheels(1.34f,.81f);
+        Solid(0,.78f,0,4.14f,1.56f,1.68f);
+        Finish();
+        Place("GizaTaxi",22,0,-7.78f);
+        Begin("LaundryLine");
+        Box(0,0,0,4.2f,.022f,.022f,"393230");
+        string[] colors={"E4DDBD","537D96","C05633","EDE0AD","4C6761"};
+        for(int i=0;i<5;i++){
+            float x=-1.55f+i*.77f;
+            Box(x,-.48f,0,.65f,.96f,.036f,colors[i],i==2?"Kilim":"Paint",i*2-5);
+            for(int j=-1;j<=1;j+=2){
+                Box(x+j*.25f,0,0,.036f,.12f,.062f,"CB985B");
+                Box(x,-.85f+j*.03f,-.044f,.62f,.022f,.018f,"EDD9C0");
+            }
+        }
+        for(int i=-1;i<=1;i+=2)Box(i*2,.05f,.45f,.045f,.06f,1,"3C3839");
+        Finish();
+        Place("LaundryLine",20,5.1f,-1.55f);
+        Place("LaundryLine",-27,7.95f,-1.51f,3);
+        Begin("PowerSpan");
+        Round(0,3.42f,0,.17f,6.84f,"66574A");
+        Box(0,6.42f,0,.09f,.1f,1.45f,"423F3E");
+        Solid(0,3.42f,0,.19f,6.84f,.19f);
+        for(int j=-1;j<=1;j++){
+            Round(0,6.54f,j*.56f,.1f,.2f,"939787");
+            for(int i=0;i<16;i++){
+                float a=(i-8)/8f,b=(i-7)/8f;
+                float sag=.7f+.13f*j;
+                Box(i+.5f,6.61f-sag*(1-(a*a+b*b)*.5f),j*.56f,1.05f,.028f,.028f,"252423","Paint",0,"Cube",0,Mathf.Atan(sag*(b*b-a*a))*Mathf.Rad2Deg);
+            }
+        }
+        Finish();
+        Begin("EndPole");
+        Round(0,3.42f,0,.17f,6.84f,"66574A");
+        Box(0,6.42f,0,.09f,.1f,1.45f,"423F3E");
+        for(int i=-1;i<=1;i++)Round(0,6.54f,i*.56f,.1f,.2f,"939787");
+        Finish();
+        Place("EndPole",39,0,-15.06f);
+        Begin("RingRoadBridge");
+        Box(0,5.4f,0,9,1.2f,58,"A79F8B","Stucco");
+        for(int i=-1;i<=1;i+=2){
+            Box(0,2.4f,i*6,5,4.8f,1.4f,"B7AC95","Stucco");
+            Box(0,4.5f,i*6,7,.7f,2.4f,"B7AC95","Stucco");
+            Box(i*4.44f,6.3f,0,.22f,.72f,58,"C9BCA4");
+            for(int j=-15;j<=15;j++)Box(i*4.57f,5.78f,j*1.84f,.05f,.4f,1.84f,j%2==0?"544E43":"E6D6B8");
+        }
+        for(int i=-3;i<=3;i++){
+            float h=7+(i*i*7+4)%11;
+            Box(15,h/2,i*8,7,h,8,i%2==0?"DDB79B":"C49574","Brick");
+            for(int j=0;2+j*2.4f<h-.8f;j++)for(int k=0;k<3;k++)
+                Box(11.45f,2+j*2.4f,i*8+2*k-2,.18f,1.5f,1.1f,"51433B");
+        }
+        Finish("Architecture");
+        Place("RingRoadBridge",44,0,-10.5f,0,"Architecture");
+        Place("RingRoadBridge",-44,0,-10.5f,180,"Architecture");
+        for(int x=-25;x<=23;x+=16)Place("PowerSpan",x,0,-15.06f);
     }
 }

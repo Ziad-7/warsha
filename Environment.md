@@ -36,7 +36,7 @@ Frames advanced from 747 to 841. The console reported zero errors and one legacy
 1. Verified reference survey and Play Mode baseline.
 2. Establish additive environment and reusable prefabs. Two scenes running at frame 238, zero errors. Checked garden seating from two angles. Quarter.Build regenerates the scene and prefab meshes, replacing manual edits. Keep a checkpoint before rebuilding.
 3. Fit the tea counter and rear service annex. Four Play Mode views at frame 327, zero errors. Kitchen and washroom open onto the rear lane. Existing café seats and fixtures remain. Staff access is visual only.
-4. Pending residential street.
+4. Frame the street with a viaduct, laundry, utilities and parked vehicles. Both street directions inspected. Clean live console at frame 244 after restarting Play Mode. Distant bridge geometry is scenery beyond the reset boundary.
 5. Pending garden and pyramid views.
 6. Pending cyber room.
 7. Pending shops and interiors.
