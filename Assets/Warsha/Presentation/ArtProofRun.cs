@@ -22,6 +22,8 @@ public partial class Cafe {
         Pause(false);enabled=false;Capture(false);hero.gameObject.SetActive(false);
         view.fieldOfView=62;
         hour=15.5f;Sky();
+        if(ArtFlag("-route")){bool ok=ArtWalk();Application.Quit(ok?0:3);yield break;}
+        if(ArtFlag("-poses")){yield return ProofCast();yield break;}
         var cam=view.transform;
         void Shot(string id,Vector3 pos,Vector3 target){
             cam.position=pos;cam.LookAt(target);ArtFrame(id);
@@ -47,6 +49,50 @@ public partial class Cafe {
             Shot(key+"Roof",new(17,14.15f,1.1f),new(11,4,-11));
         }
         Debug.Log("ART complete");Application.Quit();
+    }
+    IEnumerator ProofCast(){
+        int count=ArtFlag("-prototype")?1:7;
+        var rigs=new PortraitRig[count];
+        var poses=new JulyPose[count];
+        for(int i=0;i<count;i++){
+            var body=Instantiate(hero);body.gameObject.SetActive(true);
+            cast.Apply(body,i);
+            rigs[i]=new PortraitRig(body);
+            body.gameObject.SetActive(false);Destroy(body.gameObject);
+            poses[i]=new JulyPose{actorId=i,seatId=-1,grounded=true,position=new Vector3((i-(count-1)*.5f)*.82f,65,0),rotation=Quaternion.identity};
+        }
+        var camera=view.transform;
+        view.orthographic=true;view.orthographicSize=count==1?1.1f:1.7f;view.farClipPlane=12;
+        camera.SetPositionAndRotation(new Vector3(0,65.91f,-6),Quaternion.identity);
+        RenderSettings.sun.transform.rotation=Quaternion.Euler(35,20,0);
+        foreach(string shot in new[]{"Front","Side","Back","Walk","Run","Wave","Phone","Interrupted","Seated","Sip","Stand"}){
+            for(int j=0;j<30;j++){
+                for(int i=0;i<count;i++){
+                    refPose(i,j,shot);
+                }
+                if(j==14&&(shot=="Seated"||shot=="Stand"))ArtFrame(shot+"Half");
+            }
+            yield return null;ArtFrame(shot);
+        }
+        if(count>5){
+            view.orthographicSize=.24f;
+            foreach(int id in new[]{3,5}){
+                camera.position=poses[id].position+new Vector3(0,1.6f,-3);
+                ArtFrame(TeamCast.Names[id]);
+            }
+        }
+        foreach(var rig in rigs)rig.Dispose();
+        Debug.Log("ART verified poses "+count);Application.Quit();
+        void refPose(int i,int j,string shot){
+            ref var p=ref poses[i];
+            p.seatId=shot=="Seated"||shot=="Sip"?i:-1;
+            p.rotation=Quaternion.Euler(0,shot=="Side"?90:shot=="Back"?180:shot=="Walk"||shot=="Run"?65:shot=="Sip"||shot=="Phone"?34:0,0);
+            p.localVelocity=Vector3.back*(shot=="Walk"?2.12f:shot=="Run"?4.45f:0);
+            p.phoneOpen=shot=="Phone";
+            if(j==0){p.sequence++;p.action=shot=="Wave"?JulyAction.Wave:shot=="Sip"?JulyAction.Sip:shot=="Interrupted"?JulyAction.Point:JulyAction.None;}
+            if(j==10&&shot=="Interrupted"){p.sequence++;p.action=JulyAction.Handoff;}
+            rigs[i].Apply(p,1f/60);
+        }
     }
     void ArtFrame(string id){
         var rt=RenderTexture.GetTemporary(1280,720,24);
