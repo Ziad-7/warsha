@@ -6,7 +6,7 @@ Local branch `feature/phase4-multiplayer` starts from the approved `48b9d63cff5b
 
 ## Build on Windows
 
-1. Use an authorized private clone containing these **local** checkpoints. A fresh clone of origin alone lacks 4B until the owner shares the commits. Install Git LFS, run `git lfs install`, `git lfs pull`, `git lfs fsck` and `python Tools/check.py` at the root.
+1. Clone the integrated main branch with Git LFS. Use the same revision for both players. Install Git LFS, run `git lfs install`, `git lfs pull`, `git lfs fsck` and `python Tools/check.py` at the root.
 2. Install Unity 6000.7.1f1 with Windows Mono support in Unity Hub. Add the root folder. Let Package Manager restore the manifest and lockfile, including Multiplayer Services 2.6.0 and Transport 6.7.0. No private keys or service account files are needed.
 3. The public project link is stored in ProjectSettings. Confirm **Project Settings → Services** points at the existing **warsha** project ending in `0211`. For a different authorized project, link it via Hub or Services, then confirm anonymous Authentication, Lobby and Relay access in Unity Cloud. Use the same project and default environment on both builds. Do not paste tokens into the player, repo or logs. No billing changes are part of this setup.
 4. Open Ahwa2006 for Editor play. Use **Warsha → Build integrated Windows game**. Alternatively, close the Editor and run the following in PowerShell at the project root. Wait for each export to exit before starting another.

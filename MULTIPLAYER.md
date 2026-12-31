@@ -1,8 +1,10 @@
 # Phase 3A • friends test
 
+> This is the historical LAN test. Use [Phase 4B](PHASE4B.md) for current Internet and LAN setup and [Phase 4A](PHASE4A.md) for presentation details.
+
 Use the same Windows build on both computers. The earlier Phase 2 executable cannot join these sessions.
 
-1. Run Play-Multiplayer.cmd or BuildPhase3Integrated/Warsha.exe. Select **Multiplayer / Host or join** at the bottom. Select a portrait.
+1. Run Play-Multiplayer.cmd or BuildPhase4B/Warsha.exe. Select **Multiplayer / Host or join** at the bottom. Select a portrait.
 2. Host one room. The eight-character code appears at top left. Give your friend the code and the host's private IPv4 address. Use ipconfig to identify the active LAN or private VPN adapter. 127.0.0.1 works for a second window on the same PC.
 3. The guest enters the address and code and selects **Join room**. If Windows asks, allow this application on the trusted private network only. The host listens on TCP 31761. Never forward the port to the internet. Use an existing private VPN for different networks.
 4. Use Esc → Room & voice for the roster, per-player mute, volume, microphone device, opt-in microphone, automatic voice, silent handset and leaving. Microphone starts off. K talks, Left Alt whispers, and auto voice is optional. The host leaving ends the session. An online menu does not pause other players.

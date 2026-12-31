@@ -23,7 +23,7 @@ The project includes the generated scene, meshes, textures and sounds. You do no
 
 ## Integrated Windows game
 
-Select **Warsha → Build integrated Windows game**, then run **Play-Multiplayer.cmd** or **BuildPhase3Integrated/Warsha.exe**. This includes the café, the neighborhood and the gameplay scene. See [LAN setup and checks](MULTIPLAYER.md). Internet relay support is still pending.
+Select **Warsha → Build integrated Windows game**, then run **Play-Multiplayer.cmd** or **BuildPhase4B/Warsha.exe**. This includes the café, the neighborhood and the gameplay scene. See [Internet and LAN setup, wallet, voice and test controls](PHASE4B.md) and [art, animation and review tools](PHASE4A.md). Both developers should build from the same commit. Use the same executable on both PCs.
 
 The separate **Build Windows neighborhood preview** command is for environment review. It omits the gameplay scene.
 

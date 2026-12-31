@@ -180,7 +180,7 @@ public sealed class PortraitRig {
                 arm=Mathf.Lerp(arm,a,f);elbow=Mathf.Lerp(elbow,e,f);spread=Mathf.Lerp(spread,z,f);
             }
             if(i==0&&usePhone)Reach(p.calling?83:58,p.calling?107:89,p.calling?-12:-18,1);
-            else if(i==0&&p.held!=JulyItem.Empty&&action!=JulyAction.Sip)Reach(26,70,2,1);
+            else if(i==0&&p.held!=JulyItem.Empty&&act<=0)Reach(26,70,2,1);
             else if(i==0||action==JulyAction.Clap||action==JulyAction.Celebrate||action==JulyAction.Frustrated){
                 switch(action){
                     case JulyAction.Wave:Reach(92,69,27+wave*13,act);break;

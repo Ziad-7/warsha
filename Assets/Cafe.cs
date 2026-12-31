@@ -182,6 +182,10 @@ public partial class Cafe : MonoBehaviour {
         view.transform.SetPositionAndRotation(eyes?focus+Vector3.up*.16f:follow+direction*camLength,angle);
     }
     void OnGUI() {
+        DrawCafeControls();
+        if(julyOverlay)JulyInk();
+    }
+    void DrawCafeControls() {
         if(paused){Options();return;}
         PartyHUD();if(domino){TableDraw();return;}
         if(phone.open){phone.Draw();return;}

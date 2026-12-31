@@ -3,12 +3,13 @@ using System.Collections;
 using System.IO;
 
 public partial class Cafe {
+    internal bool julyOverlay;
     Texture2D printMark;
     internal void JulyInk(){
         if(Event.current.type!=EventType.Repaint||phone==null)return;
         int oldDepth=GUI.depth;
         var old=GUI.matrix;var tint=GUI.color;
-        GUI.depth=-20;GUI.color=Color.white;
+        GUI.depth=oldDepth;GUI.color=Color.white;
         if(paused){
             GUI.matrix=Canvas(590,522);
             if(panel==4&&!Online&&seat==null){
@@ -26,8 +27,8 @@ public partial class Cafe {
                     Label(519,164+i*49,28,25,(i+1).ToString("00"),13,brass,true);
                 }
             }else if(panel==4&&!Online){
-                RectFill(441,71,106,29,brass);
-                Label(441,71,106,29,"CAST   "+(skin+1).ToString("00")+" / 07",14,ink,true);
+                RectFill(186,67,106,29,brass);
+                Label(186,67,106,29,"CAST   "+(skin+1).ToString("00")+" / 07",14,ink,true);
                 for(int i=0;i<7;i++)RectFill(195+i*50,149,47,4,i==skin?brass:new Color32(55,91,84,255));
                 if(seat==null){
                     GUI.matrix=Matrix4x4.identity;
