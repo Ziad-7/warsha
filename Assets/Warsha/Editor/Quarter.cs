@@ -37,6 +37,18 @@ public static partial class Quarter {
     static void Solid(float x,float y,float z,float w,float h,float d){
         var b=root.AddComponent<BoxCollider>();b.center=new Vector3(x,y,z);b.size=new Vector3(w,h,d);
     }
+    static Material Lit(string key){
+        if(key=="Lane")return AssetDatabase.LoadAssetAtPath<Material>(Root+"Materials/Lane.mat");
+        string path=Root+"Materials/"+key+".mat";
+        var shared=AssetDatabase.LoadAssetAtPath<Material>(path);
+        if(!shared){
+            shared=new Material(AssetDatabase.LoadAssetAtPath<Material>("Assets/Generated/"+key+".mat"));
+            shared.shader=Shader.Find("Warsha/LaneLight");
+            shared.enableInstancing=true;
+            AssetDatabase.CreateAsset(shared,path);
+        }
+        return shared;
+    }
     static void Finish(string folder="Props"){
         foreach(var pair in parts){
             string path=Root+"Environment/"+root.name+"_"+pair.Key+".asset";
@@ -48,7 +60,7 @@ public static partial class Quarter {
             if(fresh)AssetDatabase.CreateAsset(mesh,path);else EditorUtility.SetDirty(mesh);
             var t=Node(pair.Key,0,0,0);
             t.gameObject.AddComponent<MeshFilter>().sharedMesh=mesh;
-            t.gameObject.AddComponent<MeshRenderer>().sharedMaterial=AssetDatabase.LoadAssetAtPath<Material>((pair.Key=="Lane"?Root+"Materials/":"Assets/Generated/")+pair.Key+".mat");
+            t.gameObject.AddComponent<MeshRenderer>().sharedMaterial=Lit(pair.Key);
         }
         foreach(var m in scratch)Object.DestroyImmediate(m);
         PrefabUtility.SaveAsPrefabAsset(root,Root+folder+"/"+root.name+".prefab");
@@ -77,6 +89,16 @@ public static partial class Quarter {
         t.transform.position=pos;
         PrefabUtility.RecordPrefabInstancePropertyModifications(t.transform);
         return t.AddComponent<LaneRoutine>();
+    }
+    static void Sound(string name,Vector3 position,float gain,float near,float far){
+        Begin(name+"Source");
+        var a=root.AddComponent<AudioSource>();
+        a.clip=AssetDatabase.LoadAssetAtPath<AudioClip>(Root+"EnvironmentAudio/"+name+".wav");
+        a.volume=gain;a.loop=true;a.playOnAwake=true;a.spatialBlend=1;
+        a.minDistance=near;a.maxDistance=far;a.dopplerLevel=0;a.rolloffMode=AudioRolloffMode.Linear;
+        root.AddComponent<LaneAmbience>();
+        Finish("EnvironmentAudio");
+        Place(name+"Source",position.x,position.y,position.z,0,"EnvironmentAudio");
     }
     public static void Build(){
         if(Application.isPlaying)throw new System.InvalidOperationException();
@@ -115,6 +137,7 @@ public static partial class Quarter {
             Stage7();
             Stage8();
             Stage9();
+            Stage10();
             // stages
             AssetDatabase.SaveAssets();
             if(!EditorSceneManager.SaveScene(s,PathName))throw new IOException(PathName);
@@ -304,7 +327,7 @@ public static partial class Quarter {
         Round(0,.4f,0,.075f,.8f,"354841");
         Round(0,.08f,0,.19f,.16f,"36443A");
         Round(0,.82f,0,.24f,.09f,"4C6156");
-        Round(0,.96f,0,.18f,.23f,"FBD797");
+        Box(0,.96f,0,.09f,.23f,.09f,"FBD797","Glow",0,"Cylinder");
         Round(0,1.095f,0,.27f,.06f,"354841");
         Round(0,1.15f,0,.15f,.07f,"546A62");
         Solid(0,.56f,0,.16f,1.12f,.16f);
@@ -575,5 +598,16 @@ public static partial class Quarter {
             breeze.action=LaneRoutine.Action.Sway;breeze.speed=1.6f;
             breeze.bob=o.name=="LaundryLine"?.33f:1.4f;breeze.offset=o.transform.position.x;
         }
+    }
+    static void Stage10(){
+        Sound("RoofWind",new Vector3(19,13.7f,5),.32f,2,11);
+        Sound("OvenFan",new Vector3(4,1.2f,10.5f),.29f,1,6);
+        Sound("Cooler",new Vector3(11,3,8.4f),.16f,1,5);
+        Begin("PorchLight");
+        Box(0,0,0,.26f,.08f,.14f,"332C22");
+        Box(0,-.09f,0,.21f,.12f,.12f,"F6DA93","Glow");
+        Finish();
+        Place("PorchLight",17.5f,13.8f,4);
+        Place("PorchLight",29.92f,7.08f,11.08f,90);
     }
 }
