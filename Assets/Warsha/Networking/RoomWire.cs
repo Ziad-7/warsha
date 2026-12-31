@@ -6,9 +6,13 @@ using System.Text;
 using UnityEngine;
 
 [Serializable] public class Packet {
-    public string op,text;
+    public string op,text,label,identity,proof;
+    public int seq;
+    public const int Version=4;
     public int id,a,b,c,d;
-    public Vector3 pos;
+    public Vector3 pos,velocity,look;
+    public bool grounded,sip,placed;
+    public string action;
     public float yaw;
     public int[] tiles,chain;
     public Packet(string kind,int value=0,string data=null){op=kind;a=value;text=data;}
@@ -26,6 +30,15 @@ public sealed class RoomWire : IDisposable {
     public bool closed;
     public int id;
     public float last=Time.realtimeSinceStartup;
+    readonly Queue<Packet> inbox=new Queue<Packet>();
+    public Action<Packet> transmit;
+    public string identity;
+    public bool owner;
+    public RoomWire(){}
+    public void Feed(Packet p){
+        if(inbox.Count>=192||p==null||string.IsNullOrEmpty(p.op))Dispose();
+        else inbox.Enqueue(p);
+    }
     public RoomWire(TcpClient accepted){socket=accepted;Setup();}
     public RoomWire(string address){
         socket=new TcpClient(AddressFamily.InterNetwork);
@@ -34,13 +47,18 @@ public sealed class RoomWire : IDisposable {
     void Setup(){socket.NoDelay=true;socket.Client.Blocking=false;}
     public void Send(Packet p){
         if(closed)return;
+        if(socket==null){transmit?.Invoke(p);return;}
         if(writes.Count>=96){Dispose();return;}
         writes.Enqueue(Encoding.UTF8.GetBytes(JsonUtility.ToJson(p)+"\n"));
     }
     public void Poll(Action<Packet> handle){
         if(closed)return;
-        if(Time.realtimeSinceStartup-last>12){Dispose();return;}
+        if(Time.realtimeSinceStartup-last>20){Debug.LogWarning("Room wire idle");Dispose();return;}
         try{
+            if(socket==null){
+                while(!closed&&inbox.Count>0){last=Time.realtimeSinceStartup;handle(inbox.Dequeue());}
+                return;
+            }
             if(connecting!=null){
                 if(!connecting.IsCompleted)return;
                 connecting.GetAwaiter().GetResult();connecting=null;Setup();
@@ -66,5 +84,5 @@ public sealed class RoomWire : IDisposable {
         }catch(SocketException e)when(e.SocketErrorCode==SocketError.WouldBlock){}
         catch(Exception e){Debug.LogWarning("Room link stopped: "+e.GetType().Name);Dispose();}
     }
-    public void Dispose(){closed=true;socket.Close();}
+    public void Dispose(){closed=true;socket?.Close();}
 }

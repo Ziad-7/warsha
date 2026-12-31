@@ -21,6 +21,9 @@ public partial class Cafe {
     Handset offline;
     RoomWire link;
     CafeServer host;
+    public int sessionCash=20;
+    int wallet,drinkOffer,requester;
+    float drinkDeadline;
     int me,skin,offer,opponent,turn,call,ring,dialing;
     string address="127.0.0.1",code="",status="";
     float sendAt,lastRing,gestureUntil;
@@ -33,23 +36,18 @@ public partial class Cafe {
         foreach(string part in new[]{"RestArm","SipTea","SipCoffee"})cast.Dress(world.Find(part),skin);
     }
     void InitParty(){
-#if !WARSHA_NEIGHBORHOOD || UNITY_EDITOR
-        // The standalone preview uses NeighborhoodPlayer as its sole loader.
-        if(!SceneManager.GetSceneByName("Environment").isLoaded && Application.CanStreamedLevelBeLoaded("Environment")){
-            SceneManager.LoadSceneAsync("Environment",LoadSceneMode.Additive).completed+=_=>{
+        SceneGate.Ensure("Environment",()=>{
+                RoomAnchors.Scan();
                 LightProbes.TetrahedralizeAsync();
                 Debug.Log("Neighborhood loaded. Active scene "+SceneManager.GetActiveScene().name+", environment roots "+SceneManager.GetSceneByName("Environment").rootCount);
                 if(System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"-marketCheck")>=0)StartCoroutine(MarketCheck());
-            };
-        }
-#endif
+        });
         spawn=transform.position;offline=phone;
         cast=new TeamCast(hero,world.Find("Seated"));
-        if(SceneManager.GetSceneByName("Gameplay").isLoaded)Anchors();
-        else if(Application.CanStreamedLevelBeLoaded("Gameplay"))
-            SceneManager.LoadSceneAsync("Gameplay",LoadSceneMode.Additive).completed+=_=>Anchors();
+        SceneGate.Ensure("Gameplay",Anchors);
         Application.runInBackground=true;
         if(System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"-partyCheck")>=0)StartCoroutine(PartyCheck());
+        if(System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"-authorityCheck")>=0)StartCoroutine(AuthorityCheck());
     }
     void Anchors(){
         foreach(var a in Object.FindObjectsByType<CafeAnchor>()){
@@ -60,20 +58,54 @@ public partial class Cafe {
             }
         }
     }
+    CloudRoom cloud;
+    string nickname="Friend";
+    bool internet=true,connecting,resuming;
+    int sequence,ping;
+    float pingAt;
+    readonly Dictionary<int,Packet> roster=new Dictionary<int,Packet>();
+    Packet Login(string secret)=>new Packet("join",skin,secret){label=nickname,c=Packet.Version};
+    async void ConnectCloud(bool create,bool resume=false){
+        resuming=resume;connecting=true;status=resume?"Reconnecting…":"Connecting to Unity…";
+        var room=resume?cloud:(cloud=new CloudRoom());
+        try{
+            if(resume)await room.Resume(Login(""));
+            else{
+                if(create){
+                    host=new CafeServer("",seats,prices,true,true){startingCash=sessionCash,spawn=spawn,remove=room.Remove};
+                }
+                await room.Open(host,code.Trim().ToUpperInvariant(),Login(""),System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"-cloudGuest")>=0?"testguest":"default");
+            }
+            if(room.disposed)return;
+            link=room.local;code=room.Code;status="Waiting for host…";
+        }catch(System.Exception ex){
+            if(room.disposed)return;
+            var reason=ex is Unity.Services.Lobbies.LobbyServiceException le?le.Reason.ToString():
+                ex is Unity.Services.Relay.RelayServiceException re?re.Reason.ToString():
+                ex is System.InvalidOperationException?ex.Message:ex.GetType().Name;
+            Debug.LogWarning("Online room: "+reason);
+            Disconnect("Online failed • "+reason);
+        }finally{if(cloud==room&&!resume)connecting=false;}
+    }
     void Connect(bool create,bool probe=false){
-        if(link!=null)return;
+        if(link!=null||connecting)return;
+        if(!probe&&internet){ConnectCloud(create);return;}
+        if(!create&&(!System.Net.IPAddress.TryParse(address.Trim(),out var ip)||!CafeServer.Private(ip))){status="Use a private IPv4 address";return;}
         try{
             if(create){
                 if(!probe)code=System.Guid.NewGuid().ToString("N").Substring(0,8).ToUpperInvariant();
-                host=new CafeServer(code,seats,prices,probe){spawn=spawn};
+                host=new CafeServer(code,seats,prices,probe){startingCash=sessionCash,spawn=spawn};
             }
             link=new RoomWire(create?"127.0.0.1":address.Trim());
-            link.Send(new Packet("join",skin,code.Trim().ToUpperInvariant()));
+            var login=Login(code.Trim().ToUpperInvariant());
+            if(create)login.proof=host.ownerTicket;
+            link.Send(login);
             status="Connecting...";
         }catch(System.Exception){Disconnect("Check IPv4 address or port");}
     }
     void OnDestroy(){Disconnect("");}
     void Disconnect(string reason){
+        cloud?.Dispose();cloud=null;connecting=resuming=false;sequence=drinkOffer=requester=0;frames.Clear();roster.Clear();
         link?.Dispose();link=null;host?.Dispose();host=null;
         foreach(var a in others.Values)a.Dispose();others.Clear();contacts.Clear();
         spectating=false;StopMic();me=ring=call=dialing=opponent=turn=offer=0;
@@ -84,27 +116,45 @@ public partial class Cafe {
             title=true;Pause(true);panel=4;
         }
     }
-    void Send(string op,int a=0,string text=null,int b=0){link?.Send(new Packet(op,a,text){b=b});}
+    void Send(string op,int a=0,string text=null,int b=0){link?.Send(new Packet(op,a,text){b=b,seq=++sequence});}
     void PartyTick(){
+        cloud?.Tick();
         if(link==null)return;
         if(host!=null){host.hour=hour;host.Pump();}
         link.Poll(ReceiveParty);
-        if(link.closed){Disconnect("Disconnected. Check address, room code and host.");return;}
-        if(!Online)return;
+        if(link.closed){
+            if(cloud!=null&&host==null&&Online&&!resuming){
+                StopMic();ring=call=dialing=0;link=null;Pause(true);panel=4;
+                ConnectCloud(false,true);return;
+            }
+            Disconnect("Room closed • check code, host or game version");return;
+        }
+        if(!Online||resuming)return;
+        if(Time.realtimeSinceStartup>=pingAt){
+            pingAt=Time.realtimeSinceStartup+2;
+            link.Send(new Packet("ping"){yaw=Time.realtimeSinceStartup,seq=++sequence});
+        }
         if(Time.realtimeSinceStartup>=sendAt){
             sendAt=Time.realtimeSinceStartup+.055f;
-            int pose=phone.open?9:sipping>0?10:Time.time<gestureUntil?gesture:0;
-            link.Send(new Packet("move",pose){pos=transform.position,yaw=hero.eulerAngles.y});
+            int pose=phone.open||call!=0||dialing!=0?9:Time.time<gestureUntil?gesture:0;
+            link.Send(new Packet("move",pose){pos=transform.position,yaw=hero.eulerAngles.y,velocity=controller.velocity,grounded=controller.isGrounded,look=view.transform.forward});
         }
         VoiceTick();
         foreach(var a in others.Values)AnimateGuest(a);
         if(ring!=0&&Time.time>lastRing){phone.Ring();lastRing=Time.time+1.3f;}
         if(paused||phone.open||playing!=0)return;
+        if(Time.unscaledTime>drinkDeadline)drinkOffer=0;
+        if(!domino&&!ordering){
+            if(Input.GetKeyDown(KeyCode.R))Send("pass");
+            if(Input.GetKeyDown(KeyCode.X))Send("place");
+            if(Input.GetKeyDown(KeyCode.I))Send("interact",0,RoomAnchors.Near(transform.position));
+            if(Input.GetKeyDown(KeyCode.B)&&seat==null)Send("pay");
+        }
         if(Input.GetKeyDown(KeyCode.Y)){
-            if(ring!=0)Send("answer",ring);else if(offer!=0){Send("accept",offer);offer=0;}
+            if(ring!=0)Send("answer",ring);else if(drinkOffer!=0){Send("receive",drinkOffer,null,1);drinkOffer=0;}else if(offer!=0){Send("accept",offer);offer=0;}
         }
         if(Input.GetKeyDown(KeyCode.N)){
-            if(ring+dialing+call!=0)Send("hang");else {Send("decline");offer=0;}
+            if(ring+dialing+call!=0)Send("hang");else if(drinkOffer!=0){Send("receive",drinkOffer);drinkOffer=0;}else {Send("decline");offer=0;}
         }
         if(!domino&&!ordering&&Input.GetKeyDown(KeyCode.O))Send("watch");
         if(Input.GetKeyDown(KeyCode.H)&&others.Count>0){
@@ -112,23 +162,39 @@ public partial class Cafe {
             if(pair.Key!=0)Send("buy",0,null,pair.Key);
         }
     }
+    public event System.Action<string> PrivateMission;
     void ReceiveParty(Packet p){
         switch(p.op){
+        case "mission":PrivateMission?.Invoke(p.text);break;
+        case "member":roster[p.a]=p;RefreshPeople();break;
+        case "pong":ping=Mathf.RoundToInt((Time.realtimeSinceStartup-p.yaw)*1000);break;
         case "hello":
+            if(me==p.a){
+                resuming=connecting=false;frames.Clear();
+                foreach(var avatar in others.Values)avatar.Dispose();
+                others.Clear();roster.Clear();RefreshPeople();
+                controller.enabled=false;transform.position=p.pos;controller.enabled=true;
+                status="";Pause(false);break;
+            }
             Sit(-1);waypoints.Clear();server.position=counter;domino=ordering=false;playing=0;
             me=p.a;status="";contacts.Clear();if(!handsetSource)handsetSource=gameObject.AddComponent<AudioSource>();
             phone=new Handset(handsetSource,true);
             phone.Live(new string[0],(i,msg)=>Send("sms",contacts[i],msg),i=>Send("dial",contacts[i]));
             controller.enabled=false;transform.position=p.pos;follow=p.pos+Vector3.up*1.4f;controller.enabled=true;
             Outfit(skin);Pause(false);break;
-        case "pose":if(p.id==me)SelfPose(p);else GuestPose(p);break;
+        case "request":requester=p.a;Notice(NameOf(p.a)+" asks for 1 LE • Esc / Friends");break;
+        case "pc":playing=p.a;walker.Stop();Boot(0);break;
+        case "drinkOffer":drinkOffer=p.a;drinkDeadline=Time.unscaledTime+12;break;
+        case "pose":if(me==0)return;Present(p);if(p.id==me)SelfPose(p);else GuestPose(p);break;
         case "gone":
+            roster.Remove(p.a);frames.Remove(p.a);if(drinkOffer==p.a)drinkOffer=0;
             if(others.TryGetValue(p.a,out var a)){a.Dispose();others.Remove(p.a);RefreshPeople();}
             if(offer==p.a)offer=0;
             Notice("Player left");break;
         case "note":Notice(p.text);break;
-        case "bill":bill=p.a;if(host==null)hour=p.yaw;break;
+        case "bill":bill=p.a;wallet=p.b;if(host==null)hour=p.yaw;break;
         case "sms":
+            if(!contacts.Contains(p.a)){contacts.Add(p.a);RefreshPeople();}
             int i=contacts.IndexOf(p.a);if(i>=0){phone.Receive(i,p.text);Notice("New SMS   /   P");}break;
         case "offer":offer=p.a;break;
         case "watching":spectating=true;domino=true;game.hand.Clear();game.chain=new List<int>(p.chain);game.message=p.text;game.wins=p.c;game.losses=p.d;game.done=false;reply=0;break;
@@ -139,18 +205,18 @@ public partial class Cafe {
         case "finish":spectating=false;domino=false;opponent=0;break;
         case "ring":ring=p.a;break;
         case "dialing":dialing=p.a;break;
-        case "call":ring=dialing=0;call=p.a;phone.data.calls.Insert(0,NameOf(call)+"   "+Clock);break;
+        case "call":foreach(var av in others.Values)av.speaker.Flush();ring=dialing=0;call=p.a;phone.data.calls.Insert(0,NameOf(call)+"   "+Clock);break;
         case "end":
-            if(ring!=0)phone.data.calls.Insert(0,NameOf(ring)+"   "+Clock);
-            if(call!=0)StopMic();
+            if(ring!=0)phone.data.calls.Insert(0,NameOf(ring)+"   "+Clock+" • Missed");
+            if(call!=0){StopMic();foreach(var av in others.Values)av.speaker.Flush();}
             ring=dialing=call=0;break;
-        case "audio":if(others.TryGetValue(p.a,out var guest))guest.speaker.Play(p.text,p.b);break;
+        case "audio":if(others.TryGetValue(p.a,out var guest))if(p.b==2?call==p.a:call==0)guest.speaker.Play(p.text,p.b,p.seq);break;
         }
     }
-    string NameOf(int id)=>others.TryGetValue(id,out var a)?TeamCast.Names[a.skin]+" "+id:"Guest "+id;
+    string NameOf(int id)=>roster.TryGetValue(id,out var member)?member.text+" "+id:others.TryGetValue(id,out var a)?TeamCast.Names[a.skin]+" "+id:"Guest "+id;
     void RefreshPeople(){
         foreach(var id in others.Keys)if(!contacts.Contains(id))contacts.Add(id);
-        phone.SetDirectory(contacts.Select(NameOf).ToArray());
+        phone.SetDirectory(contacts.Select(id=>others.ContainsKey(id)?NameOf(id):"Left #"+id).ToArray());
     }
     void Sit(int index){
         if(seat!=null){
@@ -171,7 +237,7 @@ public partial class Cafe {
             remaining=p.c;
         }else{drink=null;serve=0;remaining=0;}
         foreach(string id in new[]{"Tea","Coffee"}){
-            var obj=world.Find(id);obj.position=seat.Cup;obj.gameObject.SetActive(id==drink&&remaining>0&&sipping<=0);
+            var obj=world.Find(id);obj.position=p.placed?seat.Cup:seat.Place+Vector3.up*.82f+world.Find("Seated").forward*.3f;obj.gameObject.SetActive(id==drink&&remaining>0&&sipping<=0);
         }
     }
     void GuestPose(Packet p){
@@ -182,10 +248,10 @@ public partial class Cafe {
             a.renderers=a.body.GetComponentsInChildren<Renderer>(true);
             a.limbs=new[]{a.body.Find("Ziad_thigh_l"),a.body.Find("Ziad_thigh_r"),a.body.Find("Ziad_upperarm_l"),a.body.Find("Ziad_upperarm_r")};
             cast.Apply(a.body,p.a);cast.Apply(a.seated,p.a,true);cast.Dress(a.arm,p.a);
-            a.speaker=a.body.gameObject.AddComponent<VoicePlayer>();a.speaker.gain=voiceLevel;others.Add(p.id,a);RefreshPeople();
+            a.speaker=a.body.gameObject.AddComponent<VoicePlayer>();a.speaker.listener=this;others.Add(p.id,a);RefreshPeople();
         }
         a.destination=p.pos;a.yaw=p.yaw;a.chair=p.b;int.TryParse(p.text,out a.gesture);
-        bool sitting=p.b>=0;
+        bool sitting=p.b>=0;a.speaker.headHeight=sitting?1.13f:1.55f;
         foreach(var rend in a.renderers)rend.enabled=!sitting;
         a.seated.gameObject.SetActive(sitting);a.arm.gameObject.SetActive(sitting);
         a.tea.gameObject.SetActive(sitting&&p.c>0&&Beverage(p.d)=="Tea");
@@ -193,7 +259,9 @@ public partial class Cafe {
         if(sitting){
             var spot=seats[p.b];a.destination=spot.Place;
             a.seated.SetPositionAndRotation(spot.Place,Quaternion.Euler(0,-spot.r*Mathf.Rad2Deg,0));
-            a.arm.SetPositionAndRotation(spot.Place,a.seated.rotation);a.tea.position=a.coffee.position=spot.Cup;
+            a.arm.SetPositionAndRotation(spot.Place,a.seated.rotation);var hand=spot.Place+a.seated.forward*.28f+a.seated.right*.15f+Vector3.up*(p.sip?1.1f:.8f);
+            a.tea.position=a.coffee.position=p.placed&&!p.sip?spot.Cup:hand;
+            a.arm.localRotation*=Quaternion.Euler(p.sip?42:p.text=="9"?62:0,0,0);
         }
     }
     void AnimateGuest(Avatar a){

@@ -7,7 +7,7 @@ public partial class Cafe {
     float timer;
     Vector2Int fruit,dir,next;
     readonly List<Vector2Int> snake=new List<Vector2Int>();
-    int Station(Vector3 p) {
+    public static int Station(Vector3 p) {
         if(p.x<9.72f||p.x>12.28f||p.z<.68f||p.z>8.3f)return 0;
         return (p.x<11?1:6)+Mathf.Clamp(Mathf.RoundToInt((7.5f-p.z)/1.4f),0,4);
     }
@@ -19,7 +19,7 @@ public partial class Cafe {
         lane=1;truck=0;
     }
     void Computer() {
-        if(Input.GetKeyDown(KeyCode.E)||Input.GetKeyDown(KeyCode.Escape)){playing=0;Capture(true);return;}
+        if(Input.GetKeyDown(KeyCode.E)||Input.GetKeyDown(KeyCode.Escape)){if(Online)Send("pc");playing=0;Capture(true);return;}
         if(Input.GetKeyDown(KeyCode.Q)){Boot(0);return;}
         if(mode==0) {
             if(Input.GetKeyDown(KeyCode.Alpha3))chat=!chat;

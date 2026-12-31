@@ -15,7 +15,7 @@ using System.Collections.Generic;
 public sealed class Handset {
     readonly string file=System.IO.Path.Combine(Application.persistentDataPath,"misr61.json");
     string[] contacts={"Karim","Mariam","Youssef","El Abtal"};
-    static readonly string[] invites={"Meet at the cafe","Cyber in 5?","Garden. Just us.","Save me a seat","Dominoes?"};
+    static readonly string[] invites={"Meet at the cafe","Cyber in 5?","Garden. Just us.","Save me a seat","Dominoes?","Meet at the market","Meet on the rooftop","Meet in the west lane"};
     static readonly string[] responses={"On my way. Get us two teas.","PC 03. Loser pays next time.","By the trees. Keep it quiet.","Table by the fan is free.","Bring your lucky tiles."};
     static readonly string[] apps={"Contacts","Messages","Missed calls","Stopwatch game","Clock"};
     public PhoneBook data;
@@ -54,7 +54,14 @@ public sealed class Handset {
         if(page=="Read")index=Mathf.Min(index+1,data.mail.Count-1);
     }
     public void Ring(){if(!silent)Tone();}
-    public void SetDirectory(string[] people){contacts=people;}
+    readonly List<int> active=new List<int>();
+    public void SetDirectory(string[] people){
+        contacts=people;active.Clear();
+        for(int i=0;i<people.Length;i++)if(!people[i].StartsWith("Left #"))active.Add(i);
+        if(page=="Contacts")row=Mathf.Clamp(row,0,Mathf.Max(0,active.Count-1));
+        if((page=="Write"||page=="Reply")&&!active.Contains(who))Go("Contacts");
+    }
+    int Person(int i)=>deliver==null?i:active[i];
     void Save(){
         if(testing)return;
         try{
@@ -84,7 +91,7 @@ public sealed class Handset {
         else if(page=="Menu")Go("Home");
         else Go("Menu");
     }
-    int Count()=>page=="Menu"?5:page=="Contacts"?contacts.Length:page=="Messages"?data.mail.Count:page=="Reply"?(deliver==null?6:7):page=="Missed calls"?data.calls.Count:1;
+    int Count()=>page=="Menu"?5:page=="Contacts"?(deliver==null?contacts.Length:active.Count):page=="Messages"?data.mail.Count:page=="Reply"?(deliver==null?6:10):page=="Missed calls"?data.calls.Count:1;
     void Send(int i,string message){
         if(deliver!=null){deliver(who,message);data.Add(who,message,clock,true);Go("Messages");return;}
         if(replyTo>=0){note="Sending...";expires=Time.time+2;return;}
@@ -106,12 +113,12 @@ public sealed class Handset {
         switch(page){
             case "Home":Go("Menu");break;
             case "Menu":Go(apps[row]);break;
-            case "Contacts":who=row;Go("Reply");break;
-            case "Reply":if(row==6){dial(who);Toggle();}else if(row==5){draft="";Go("Write");}else Send(row,invites[row]);break;
+            case "Contacts":who=Person(row);Go("Reply");break;
+            case "Reply":if(row==6){dial(who);Toggle();}else if(row==5){draft="";Go("Write");}else Send(row,invites[row>=7?row-2:row]);break;
             case "Write":if(!string.IsNullOrWhiteSpace(draft))Send(-1,draft);break;
             case "Messages":index=row;who=data.mail[row].person;data.unread=0;Save();Go("Read");break;
-            case "Read":Go("Reply");break;
-            case "Missed calls":who=System.Array.FindIndex(contacts,n=>data.calls[row].StartsWith(n));if(who>=0)Go("Reply");break;
+            case "Read":if(deliver==null||active.Contains(who))Go("Reply");else Go("Messages");break;
+            case "Missed calls":who=System.Array.FindIndex(contacts,n=>data.calls[row].StartsWith(n+"   "));if(who>=0)Go("Reply");break;
             case "Clock":Go("Home");break;
             case "Stopwatch game":
                 if(!running){elapsed=Time.time;running=true;}
@@ -160,10 +167,10 @@ public sealed class Handset {
     }
     string Line(int i){
         if(page=="Menu")return apps[i];
-        if(page=="Contacts")return contacts[i];
+        if(page=="Contacts")return contacts[Person(i)];
         if(page=="Messages"){var m=data.mail[i];return (m.outgoing?"To ":"From ")+contacts[m.person]+"   "+m.time;}
         if(page=="Missed calls")return data.calls[i];
-        return i==6?"Call":i==5?"Write SMS":invites[i];
+        return i==6?"Call":i==5?"Write SMS":invites[i>=7?i-2:i];
     }
     public void Draw(){
         var old=GUI.matrix;float s=Mathf.Min(1.5f,Mathf.Min((Screen.height-38)/529f,Screen.width/290f));
