@@ -112,7 +112,7 @@ public static partial class Quarter {
             if(previous.isDirty)throw new System.InvalidOperationException("Save environment edits first");
             EditorSceneManager.CloseScene(previous,true);
         }
-        foreach(var dir in new[]{"Scenes","Props","Architecture","Environment"})Directory.CreateDirectory(Root+dir);
+        foreach(var dir in new[]{"Scenes","Props","Architecture","Environment","Materials","EnvironmentAudio"})Directory.CreateDirectory(Root+dir);
         AssetDatabase.Refresh();
         var s=EditorSceneManager.NewScene(NewSceneSetup.EmptyScene,NewSceneMode.Additive);
         SceneManager.SetActiveScene(s);
@@ -142,7 +142,7 @@ public static partial class Quarter {
             Stage8();
             Stage9();
             Stage10();
-            // stages
+            DetailPass();
             AssetDatabase.SaveAssets();
             if(!EditorSceneManager.SaveScene(s,PathName))throw new IOException(PathName);
         }finally{SceneManager.SetActiveScene(active);}
@@ -435,7 +435,11 @@ public static partial class Quarter {
         for(int i=0;i<3;i++){
             float x=i==2?14.45f:5+i*5;
             Begin(names[i]);
-            Wall(0,1.53f,0,4.4f,3.06f,.14f);
+            if(i==0){
+                Wall(-1.16f,1.53f,0,2.08f,3.06f,.14f);
+                Wall(1.59f,1.53f,0,1.22f,3.06f,.14f);
+                Wall(.43f,2.68f,0,1.1f,.76f,.14f);
+            }else Wall(0,1.53f,0,4.4f,3.06f,.14f);
             Wall(-2.14f,1.53f,1.5f,.12f,3.06f,3);
             if(i!=1)Wall(2.14f,1.53f,1.5f,.12f,3.06f,3);
             Wall(0,3.15f,1.5f,4.55f,.18f,3.25f);
@@ -450,10 +454,10 @@ public static partial class Quarter {
             Solid(-.86f,.49f,2.52f,2.24f,.96f,.68f);
             Box(-.86f,.985f,2.52f,2.31f,.075f,.73f,"BD9569");
             if(i==0){
-                Box(-.98f,1.16f,.49f,2.14f,2.3f,.82f,"B68265","Brick");
-                Box(-.98f,1.22f,.91f,1.53f,.69f,.05f,"31251A");
-                Box(-.98f,.96f,.94f,1.35f,.09f,.07f,"CE5E29","Glow");
-                Solid(-.98f,1.16f,.49f,2.14f,2.3f,.82f);
+                Box(-1.13f,1.16f,.49f,1.82f,2.3f,.82f,"B68265","Brick");
+                Box(-1.13f,1.22f,.91f,1.53f,.69f,.05f,"31251A");
+                Box(-1.13f,.96f,.94f,1.35f,.09f,.07f,"CE5E29","Glow");
+                Solid(-1.13f,1.16f,.49f,1.82f,2.3f,.82f);
                 for(int j=0;j<6;j++)for(int k=0;k<3;k++)Round(-1.8f+j*.35f,1.04f+.047f*k,2.53f,.318f,.05f,k==2?"DEAD65":"B47C47");
             }else if(i==1){
                 for(int j=0;j<3;j++){
