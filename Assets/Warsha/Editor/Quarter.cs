@@ -106,6 +106,7 @@ public static partial class Quarter {
             Stage5();
             Stage6();
             Stage7();
+            Stage8();
             // stages
             AssetDatabase.SaveAssets();
             if(!EditorSceneManager.SaveScene(s,PathName))throw new IOException(PathName);
@@ -434,5 +435,63 @@ public static partial class Quarter {
             Place(names[i],x,0,9.4f,0,"Architecture");
             Place("Sign"+i,x,2.7f,12.46f,0);
         }
+    }
+    static void Stage8(){
+        Begin("BackStairs");
+        for(int f=0;f<2;f++){
+            float z=f==0?11.95f:10.22f;
+            for(int j=0;j<36;j++){
+                float x=18+.29f*(f==0?j+.5f:35.5f-j);
+                float y=(f*36+j+1)*.17f;
+                Box(x,y-.12f,z,.3f,.24f,1.65f,"C6B69D");
+                if(j%3==0)for(int s=-1;s<=1;s+=2)Box(x,y+.42f,z+s*.79f,.044f,1,.044f,"504437");
+            }
+            for(int s=-1;s<=1;s+=2){
+                float angle=f==0?30.38f:-30.38f;
+                Box(23.22f,4.06f+6.12f*f,z+s*.79f,12.23f,.06f,.06f,"6C5240","Paint",0,"Cube",0,angle);
+                var guard=Node("Rail",23.22f,3.56f+6.12f*f,z+s*.79f);
+                guard.localRotation=Quaternion.Euler(0,0,angle);
+                guard.gameObject.AddComponent<BoxCollider>().size=new Vector3(12.09f,1.15f,.06f);
+            }
+            var slope=Node("Slope",23.22f,3.015f+f*6.12f,z);
+            slope.localRotation=Quaternion.Euler(0,0,f==0?30.38f:-30.38f);
+            slope.gameObject.AddComponent<BoxCollider>().size=new Vector3(12.1f,.18f,1.58f);
+        }
+        Wall(29.26f,6.02f,11.08f,1.66f,.2f,3.38f);
+        Wall(30,6.56f,11.08f,.14f,.9f,3.38f);
+        for(float z=9.47f;z<13;z+=3.24f)Wall(29.26f,6.56f,z,1.66f,.9f,.13f);
+        for(int i=0;i<3;i++){
+            float height=(3+i*4)*.586f-.17f;
+            Wall(21+i*4,height/2,11.95f,.26f,height,.32f);
+            Wall(21+i*4,(12.07f-height)/2,10.22f,.26f,12.07f-height,.32f);
+        }
+        Wall(29.26f,3,11.08f,.45f,6,.45f);
+        Finish("Architecture");
+        Place("BackStairs",0,0,0,0,"Architecture");
+        Begin("RoofLanding");
+        Wall(20,12.12f,4.64f,9.74f,.24f,9.18f);
+        Wall(16.59f,12.12f,10.06f,2.84f,.24f,1.74f);
+        for(int i=0;i<3;i++){
+            float x=i==0?15.22f:i==1?24.77f:20;
+            float z=i==2?.15f:4.7f;
+            float w=i==2?9.5f:.17f,d=i==2?.17f:9.12f;
+            Box(x,12.64f,z,w,.8f,d,"D59873","Brick");
+            Solid(x,12.64f,z,w,.8f,d);
+        }
+        Wall(15.23f,12.65f,10,.15f,.82f,1.9f);
+        Wall(16.59f,12.65f,10.88f,2.8f,.82f,.13f);
+        Wall(21.35f,12.65f,9.15f,6.94f,.82f,.13f);
+        Round(23.62f,13.16f,7.47f,1.55f,1.83f,"343D42");
+        for(int i=0;i<6;i++)Round(23.62f,12.43f+i*.29f,7.47f,1.62f,.064f,"485053");
+        Round(23.62f,14.12f,7.47f,.63f,.14f,"26292E");
+        Solid(23.62f,13.16f,7.47f,1.5f,1.87f,1.5f);
+        for(int s=-1;s<=1;s+=2)Round(20.5f+2*s,13.21f,9.08f,.082f,1.96f,"373C35");
+        Node("Anchor_Activity",18,12.24f,3);
+        Finish("Architecture");
+        Place("RoofLanding",0,0,0,0,"Architecture");
+        Place("TeaStool",17,12.24f,3.3f,20);
+        Place("TeaStool",17.9f,12.24f,3.36f,-30);
+        Place("ReedScreen",17.5f,12.24f,4.1f,0,"Architecture");
+        Place("LaundryLine",20.5f,14.1f,8.21f);
     }
 }
