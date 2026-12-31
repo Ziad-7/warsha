@@ -109,5 +109,86 @@ public static partial class Quarter {
         Finish();At("Victory",1.02f,2.72f,8.74f);
         JulyInteriors(At);
     }
-    static void JulyInteriors(System.Action<string,float,float,float,float> at){}
+    // Rings built from short tangent segments leave the centre open.
+    static void Loop(float x,float y,float z,float radius,float thickness,string tint,int n=24){
+        for(int k=0;k<n;k++){
+            float a=360f*k/n,rad=a*Mathf.Deg2Rad;
+            Box(x+radius*Mathf.Cos(rad),y+radius*Mathf.Sin(rad),z,thickness,6.42f*radius/n,thickness,
+                tint,"Paint",0,"Cube",0,a);
+        }
+    }
+    static void JulyInteriors(System.Action<string,float,float,float,float> at){
+        Begin("W4Garage");
+        Print("Patch",new(0,2.55f,3.439f),new(0,180,0),1.86f);
+        Box(0,2.55f,3.426f,1.96f,.764f,.02f,"B47C46","Timber");
+        for(int k=0;k<3;k++){
+            float x=-1.1f+k*.55f;
+            Loop(x,2.357f,.155f,.213f,.062f,"24201C");
+            Box(x,2.574f,.15f,.054f,.046f,.19f,"AC8E60");
+            Box(x+.211f,2.347f,.189f,.049f,.091f,.01f,"92442C");
+        }
+        for(int k=0;k<5;k++){
+            float y=.948f+.035f*k;
+            Box(-.88f,y,.54f,.38f,.032f,.245f,k==4?"7B2923":"CBAC7D","Paint",k*3);
+            Box(-.88f,y+.017f,.54f,.167f,.003f,.08f,"DEBD88","Paint",k*3);
+        }
+        for(int i=0;i<8;i++){
+            float x=-.41f+i*.04f;
+            Box(x,.944f,.61f,.037f,.022f,.19f,"D8C591");
+            for(int j=0;j<4;j++)Box(x,.956f,.55f+j*.032f,.021f,.002f,.006f,"4B4543");
+        }
+        for(int i=0;i<3;i++){
+            float x=.28f+i*.17f;
+            Round(x,1.06f,.41f,.136f,.257f,i==1?"B83922":"2D5960");
+            Round(x,1.09f,.41f,.139f,.07f,"D6C593");
+            Round(x,1.201f,.41f,.066f,.034f,"24231E");
+        }
+        for(int i=0;i<11;i++)Box(-1.29f+i*.208f,.45f,.812f,.183f,.835f,.027f,"865532","Timber");
+        Box(-.25f,.86f,.837f,2.33f,.049f,.056f,"C28652");
+        Loop(-1.08f,1.36f,1.57f,.123f,.024f,"726758");
+        Box(-1.08f,1.36f,1.56f,.21f,.21f,.019f,"DDD0AE");
+        Box(-1.046f,1.388f,1.59f,.018f,.103f,.014f,"9B2822","Paint",0,"Cube",0,-42);
+        Finish();at("Garage",-29.9f,0,9.45f,0);
+        Begin("W4Home");
+        Box(.4f,1.81f,.102f,1.67f,.91f,.049f,"693C24","Timber");
+        Box(.4f,1.81f,.136f,1.55f,.802f,.02f,"E8CE98");
+        Box(.4f,1.81f,.154f,1.425f,.69f,.02f,"7C9692");
+        Round(.4f,1.525f,.184f,.19f,.034f,"F9D285");
+        // Three stepped pyramid silhouettes in the wall textile.
+        for(int k=0;k<3;k++)for(int j=0;j<9;j++){
+            float h=k==1?.054f:.033f;
+            Box(-.05f+k*.456f,1.55f+j*h,.18f+.002f*k,.056f*(9-j),h,.012f,k==1?"E2AD66":"9E5C36");
+        }
+        for(int i=0;i<17;i++)Box(-.29f+i*.086f,1.412f,.161f,.069f,.112f,.014f,i%2==0?"833624":"DBAD56");
+        for(int i=0;i<2;i++){
+            float x=i==0?-.57f:1.63f;
+            Box(x,.777f,.645f,.406f,.372f,.137f,i==0?"BB8443":"426F63","Kilim",i==0?15:-14,"Cube",-11);
+        }
+        for(int i=0;i<6;i++)Box(1.96f,.15f+.055f*i,1.38f,.36f,.048f,.23f,i%2==0?"6F2A1D":"B1966D","Timber",i*5);
+        for(int i=0;i<8;i++)Box(1.68f+i*.053f,1.65f,3.58f,.058f,1.64f,.045f,i%2==0?"A55C37":"864427","Kilim");
+        Finish();at("Home",-25.8f,0,9.45f,0);
+        Begin("W4Booth");
+        // Partial dividers leave the monitor-to-camera line and all six existing anchors free.
+        Box(-.676f,1.055f,.174f,.036f,.486f,.858f,"996438","Timber");
+        Box(-.676f,1.306f,.174f,.042f,.024f,.875f,"C6985F");
+        Box(-.676f,1.055f,-.259f,.043f,.5f,.026f,"594330");
+        for(int i=0;i<4;i++)Box(-.651f,1.228f-i*.014f,-.185f,.003f,.006f,.059f,"D8AF75");
+        for(int i=0;i<9;i++)Box(.584f,1.11f-i*.023f,.313f,.022f,.007f,.009f,"B6AD91");
+        for(int i=0;i<10;i++){
+            float a=i*.28f;
+            Box(.488f+.083f*Mathf.Cos(a),.848f+.167f*Mathf.Sin(a),.206f,.014f,.059f,.014f,"282221","Paint",0,"Cube",0,a*Mathf.Rad2Deg);
+        }
+        for(int i=0;i<8;i++)Box(-.47f+.022f*i,.822f,-.19f,.018f,.018f,.02f,i%3==0?"272728":"C8B385");
+        Finish();
+        for(int row=0;row<2;row++)for(int i=0;i<5;i++)
+            at("Booth",row==0?8.93f:13.07f,0,7.5f-1.4f*i,row==0?-90:90);
+        Begin("W4Repair");
+        for(int i=0;i<3;i++){
+            Round(-.12f,.86f+i*.018f,.156f,.116f,.012f,i==2?"85AAA8":"ACA686");
+            Round(-.12f,.868f+i*.018f,.156f,.023f,.004f,"574D36");
+        }
+        Box(-.14f,.92f,.29f,.22f,.143f,.03f,"1F5638");
+        for(int i=0;i<6;i++)Box(-.225f+.031f*i,.94f,.31f,.021f,.071f,.014f,"201E1B");
+        Finish();at("Repair",8.32f,0,.59f,0);
+    }
 }
