@@ -104,6 +104,7 @@ public static partial class Quarter {
             Stage3();
             Stage4();
             Stage5();
+            Stage6();
             // stages
             AssetDatabase.SaveAssets();
             if(!EditorSceneManager.SaveScene(s,PathName))throw new IOException(PathName);
@@ -315,5 +316,58 @@ public static partial class Quarter {
         Place("BaladiPlanter",-21,0,3.41f);
         Place("BaladiPlanter",-20.9f,0,5.39f,64);
         Place("BaladiPlanter",-4.3f,0,12.27f);
+    }
+    static void Stage6(){
+        Begin("BeigeCRT");
+        Box(0,1.06f,.49f,.55f,.44f,.42f,"CEC4A3");
+        Box(0,1.06f,.272f,.44f,.33f,.023f,"5280A8");
+        Box(0,.837f,.45f,.32f,.07f,.24f,"D4D1BE");
+        Box(0,.83f,.04f,.46f,.038f,.14f,"D8CDAE");
+        Box(.36f,.832f,.05f,.074f,.044f,.11f,"D2C8C0");
+        for(int i=0;i<4;i++)Box(0,.854f,i*.03f,.42f,.012f,.022f,"8F8C84");
+        Finish();
+        Begin("CyberStation");
+        Node("Anchor_Seat",0,.46f,-.63f);
+        Node("Anchor_Monitor",0,1.064f,.264f);
+        Node("Anchor_MonitorCamera",0,1.064f,-.21f);
+        Node("Anchor_Keyboard",0,.85f,.04f);
+        Node("Anchor_Mouse",.36f,.85f,.05f);
+        Node("Anchor_Interact",0,0,-1.24f);
+        Box(.5f,1.046f,.54f,.21f,.48f,.41f,"343839");
+        for(int i=0;i<3;i++)Box(.5f,1.22f-.055f*i,.328f,.18f,.042f,.02f,"585858");
+        Box(.54f,1.036f,.319f,.044f,.013f,.02f,"94C776","Glow");
+        for(int i=0;i<5;i++)Box(.5f,.86f+i*.025f,.324f,.14f,.01f,.02f,"12191D");
+        Box(.39f,.81f,.084f,.27f,.009f,.25f,"385674");
+        Box(.37f,.826f,.225f,.014f,.015f,.24f,"1E211E","Paint",-18);
+        Box(.29f,.826f,.368f,.17f,.012f,.014f,"21211E","Paint",23);
+        var hardware=((GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(Root+"Props/BeigeCRT.prefab"))).transform;
+        hardware.SetParent(root.transform,false);
+        Finish();
+        for(int row=0;row<2;row++)for(int i=0;i<5;i++){
+            var t=((GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(Root+"Props/CyberStation.prefab"))).transform;
+            t.SetPositionAndRotation(new Vector3(row==0?8.93f:13.07f,0,7.5f-1.4f*i),Quaternion.Euler(0,row==0?-90:90,0));
+            // The reference scene already supplies each display, keyboard and mouse.
+            var existing=t.Find("BeigeCRT").gameObject;
+            existing.SetActive(false);
+            PrefabUtility.RecordPrefabInstancePropertyModifications(existing);
+            PrefabUtility.RecordPrefabInstancePropertyModifications(t);
+        }
+        Begin("CyberReception");
+        Box(0,.49f,0,1.75f,.98f,.62f,"A5784C","Timber");
+        Box(0,1,0,1.83f,.06f,.72f,"DDD6BD");
+        Solid(0,.52f,0,1.82f,1.04f,.7f);
+        Box(-.47f,1.09f,0,.52f,.12f,.36f,"444A49");
+        for(int i=0;i<8;i++)Box(-.67f+.055f*i,1.1f,-.19f,.022f,.022f,.03f,i==4?"DE9422":"9BD35B","Glow");
+        for(int i=0;i<4;i++)Box(.47f,1.046f+i*.027f,.03f,.35f,.025f,.24f,i==3?"DFDAB6":"536383","Paint",i*5);
+        Node("Anchor_Stand",0,0,.76f);
+        Finish();
+        Place("CyberReception",11,0,8.1f);
+        Begin("SplitCooler");
+        Box(0,0,0,1.45f,.44f,.3f,"D6D2BA");
+        for(int i=0;i<4;i++)Box(0,-.072f-i*.032f,-.15f,1.27f,.019f,.03f,"373B3B");
+        Box(.55f,.08f,-.154f,.069f,.02f,.03f,"95D074","Glow");
+        Node("Anchor_Audio",0,-.2f,-.19f);
+        Finish();
+        Place("SplitCooler",11,3.13f,8.7f);
     }
 }

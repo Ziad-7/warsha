@@ -38,7 +38,7 @@ Frames advanced from 747 to 841. The console reported zero errors and one legacy
 3. Fit the tea counter and rear service annex. Four Play Mode views at frame 327, zero errors. Kitchen and washroom open onto the rear lane. Existing café seats and fixtures remain. Staff access is visual only.
 4. Frame the street with a viaduct, laundry, utilities and parked vehicles. Both street directions inspected. Clean live console at frame 244 after restarting Play Mode. Distant bridge geometry is scenery beyond the reset boundary.
 5. Add garden basin, planters and lamps. Verified the clear central pyramid view and path from two final angles at frame 240. The western seat has a more limited view through trees.
-6. Pending cyber room.
+6. Fit ten cyber stations and reception. Both rows and central aisle inspected at frame 281. CyberStation includes standalone CRT hardware disabled on reference overlays. Original monitor art and input remain in place.
 7. Pending shops and interiors.
 8. Pending rooftops and shortcuts.
 9. Pending environmental simulation.
