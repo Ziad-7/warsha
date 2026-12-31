@@ -85,5 +85,3 @@ def convert(path):
 
 for path in pathlib.Path(sys.argv[1]).glob("*.glb"):
     if path.stem!="Ziad": convert(path)
-
-
