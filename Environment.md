@@ -41,7 +41,7 @@ Frames advanced from 747 to 841. The console reported zero errors and one legacy
 6. Fit ten cyber stations and reception. Both rows and central aisle inspected at frame 281. CyberStation includes standalone CRT hardware disabled on reference overlays. Original monitor art and input remain in place.
 7. Open three market interiors and add Arabic shop signs. Verified all three signs and the garden entrance at frame 250. The cyber price sign shares the hand-set atlas. Shop counters have anchors for future interaction.
 8. Connect market stairs to a secluded residential roof. A temporary controller with player dimensions climbed both flights to Y 12.29 and cleared the landing. Checked the tank, laundry, street and pyramid views. Existing foliage protrudes from a rear wall beside the stairs.
-9. Pending environmental simulation.
+9. Animate local market routines, delivery bike, cat, birds and steam. Observed the bakery approach from Z 14 to 12.96 and inspected the seller and cat. Decorative people use existing static poses with motion and turns. No skeletal walk cycles, gameplay collision or shared state.
 10. Pending lighting and spatial audio.
 11. Pending performance and collision checks.
 12. Pending integration review and pull request.
