@@ -99,7 +99,7 @@ public partial class Cafe : MonoBehaviour {
             controller.enabled=false;transform.position=new Vector3(.32f,.05f,-5.44f);controller.enabled=true;
         }
         terminal=Station(p);
-        if(terminal>0 && Input.GetKeyDown(KeyCode.E)){walker.Stop();playing=terminal;Boot(0);return;}
+        if(terminal>0 && Input.GetKeyDown(KeyCode.E)){if(Online){Send("pc",terminal);return;}walker.Stop();playing=terminal;Boot(0);return;}
         near=null;float best=1.6f;
         foreach(var s in seats) {
             float d=Vector3.Distance(p,s.Place);

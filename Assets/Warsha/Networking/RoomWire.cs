@@ -10,7 +10,9 @@ using UnityEngine;
     public int seq;
     public const int Version=4;
     public int id,a,b,c,d;
-    public Vector3 pos;
+    public Vector3 pos,velocity,look;
+    public bool grounded,sip,placed;
+    public string action;
     public float yaw;
     public int[] tiles,chain;
     public Packet(string kind,int value=0,string data=null){op=kind;a=value;text=data;}

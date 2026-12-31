@@ -2,7 +2,7 @@ using UnityEngine;
 public partial class Cafe {
     readonly string[] actions={"Wave","Point","Laugh","Clap","Greet","Call over","Celebrate","Frustrated"};
 
-    bool wheel;
+    bool wheel,money;
     void Gesture(Transform a,Transform b,int pose){
         float t=Mathf.Sin(Time.time*12);
         if(pose==0)return;
@@ -40,6 +40,19 @@ public partial class Cafe {
         }else{
             Label(36,59,530,38,"Room "+code+"     /     #"+me+"      "+(others.Count+1)+"   "+ping+" ms",16,brass);
             if(GUI.Button(new Rect(423,60,125,33),roster.TryGetValue(me,out var mine)&&mine.b==1?"Ready ✓":"Ready?"))Send("ready");
+            if(GUI.Button(new Rect(32,410,125,34),money?"Voice":"Wallet"))money=!money;
+            if(money){
+                Label(32,107,510,32,"Wallet "+wallet+" LE  •  Reserved bill "+bill+" LE",16,paper);
+                int row=0;
+                foreach(var id in others.Keys){
+                    float y=150+row++*23;
+                    Label(32,y,225,23,NameOf(id)+(requester==id?" • asks":"") ,14,paper);
+                    if(GUI.Button(new Rect(265,y,125,22),"Ask 1 LE"))Send("ask",id);
+                    if(GUI.Button(new Rect(395,y,130,22),"Give 1 LE")){Send("gift",id);requester=0;}
+                }
+                if(GUI.Button(new Rect(32,456,513,37),"Back"))panel=0;
+                return;
+            }
             var devices=Microphone.devices;
             if(mic){Label(32,110,270,28,"Level "+Mathf.RoundToInt(peak*100)+"%   •   test only",15,paper);if(GUI.Button(new Rect(310,111,242,30),"Shout • "+shout))shout=shout==KeyCode.L?KeyCode.T:KeyCode.L;}
             if(!mic&&GUI.Button(new Rect(32,111,520,30),devices.Length==0?"No microphone detected":devices[deviceIndex%devices.Length]+"   >"))deviceIndex++;
@@ -53,7 +66,7 @@ public partial class Cafe {
                 if(host!=null&&GUI.Button(new Rect(232+i%2*262,234+i/2*28,54,26),"Kick"))Send("kick",pair.Key);
                 i++;
             }
-            if(GUI.Button(new Rect(32,410,250,34),phone.silent?"SMS sound off":"SMS sound on"))phone.silent=!phone.silent;
+            if(GUI.Button(new Rect(161,410,130,34),phone.silent?"SMS sound off":"SMS sound on"))phone.silent=!phone.silent;
             if(GUI.Button(new Rect(295,410,250,34),"Leave room"))Disconnect("You left the room");
             if(GUI.Button(new Rect(32,456,513,37),"Back"))panel=0;
         }
@@ -63,8 +76,10 @@ public partial class Cafe {
             RectFill(12,12,310,58,ink);
             if(sending>Time.unscaledTime)Label(333,13,200,28,call!=0?"MIC • CALL":"MIC • LOCAL",16,brass);
             Label(23,13,290,26,"#"+me+"    ROOM "+code+"    "+(others.Count+1)+"/12",15,brass);
-            string hint=ring!=0?"Call "+NameOf(ring)+"  Y answer / N decline":dialing!=0?"Dialing    N cancel":call!=0?"Call "+NameOf(call)+"    N hang up":offer!=0?"Dominoes #"+offer+"    Y accept / N decline":sending>Time.unscaledTime?"Speaking":"J gestures    Esc room    P phone";
+            string hint=ring!=0?"Call "+NameOf(ring)+"  Y answer / N decline":dialing!=0?"Dialing    N cancel":call!=0?"Call "+NameOf(call)+"    N hang up":drinkOffer!=0?"Drink • Y accept / N refuse":offer!=0?"Dominoes #"+offer+"    Y accept / N decline":sending>Time.unscaledTime?"Speaking":"J gestures    Esc room    P phone";
             Label(23,37,290,29,hint,14,paper);
+            string key=RoomAnchors.Near(transform.position);
+            if(key!=null)Label(23,73,285,26,RoomAnchors.Market(key)?"I • Buy bread / 1 LE":key.StartsWith("Anchor_Door")?"I • Knock":"I • Inspect",15,brass);
             foreach(var pair in others){
                 var a=pair.Value;var p=view.WorldToScreenPoint(a.body.position+Vector3.up*2);
                 if(p.z>0 && p.z<8 && (Mathf.Abs(p.x-Screen.width*.5f)<Screen.width*.3f||a.speaker.speaking>Time.unscaledTime)){

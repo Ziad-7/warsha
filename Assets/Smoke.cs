@@ -18,7 +18,7 @@ public partial class Cafe {
         var decoded=VoiceFrame.Decode(audio);
         float error=0;
         for(int i=0;i<tone.Length;i++)error=Mathf.Max(error,Mathf.Abs(decoded[i]-tone[i]));
-        Debug.Log($"Synthetic voice max error {error:F4} bytes {System.Text.Encoding.UTF8.GetByteCount(JsonUtility.ToJson(new Packet("voice",3,audio){seq=99999,b=614}))}");
+        Debug.Log($"Synthetic voice max error {error:F4} relay {CloudRoom.Encode(new Packet("voice",3,audio)).Length} bytes {System.Text.Encoding.UTF8.GetByteCount(JsonUtility.ToJson(new Packet("voice",3,audio){seq=99999,b=614}))}");
         var rt=RenderTexture.GetTemporary(960,540,24);
         var image=new Texture2D(960,540,TextureFormat.RGB24,false);
         var previous=RenderTexture.active;

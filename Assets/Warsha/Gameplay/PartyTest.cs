@@ -6,9 +6,9 @@ public partial class Cafe {
         string role=leader?"Host":"Client";
         void Check(bool value,string what){
             Debug.Log(role+" TEST "+what+" "+value);
-            if(!value)Application.Quit(3);
+            if(!value){Application.Quit(3);throw new System.InvalidOperationException("Failed check "+what);}
         }
-        float limit=Time.realtimeSinceStartup+65;
+        float limit=Time.realtimeSinceStartup+145;
         IEnumerator Until(System.Func<bool> ok,string label){
             while(!ok()&&Time.realtimeSinceStartup<limit)yield return null;
             Check(ok(),label);
@@ -66,6 +66,18 @@ public partial class Cafe {
         if(leader){Send("hang");Send("buy",0,null,other);}
         yield return Until(()=>leader?bill==1:remaining==3,"drink for friend");
         yield return Delay(.6f);
+        if(relay&&!leader){
+            int previous=me;link.Dispose();
+            yield return Delay(.3f);
+            yield return Until(()=>Online&&!connecting&&Actors.ContainsKey(previous)&&me==previous&&remaining==3&&seat==seats[4],"authenticated resume");
+        }
+        if(leader)yield return Until(()=>Actors.TryGetValue(other,out var person)&&person.seat==4,"actor consumer");
+        if(!leader)Send("pass");
+        else{
+            yield return Until(()=>drinkOffer==other,"handoff requested");Send("receive",other,null,1);
+        }
+        yield return Until(()=>leader?remaining==3:remaining==0,"handoff");
+        if(leader){Send("sip");yield return Until(()=>remaining==2,"sip");}
         ScreenCapture.CaptureScreenshot(role+"Table.png");
         if(leader)Send("challenge");
         else{yield return Until(()=>offer==other,"invite");Send("accept",other);}

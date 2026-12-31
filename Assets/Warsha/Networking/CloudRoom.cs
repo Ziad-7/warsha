@@ -93,7 +93,7 @@ public sealed class CloudRoom : IDisposable {
         var peer=new Peer{connected=hosting};
         peers.Add(connection,peer);
         peer.wire.transmit=p=>{
-            var data=Encoding.UTF8.GetBytes(JsonUtility.ToJson(p));
+            var data=Encode(p);
             if(data.Length>1100){peer.wire.Dispose();return;}
             if(p.op=="audio"||p.op=="voice"||p.op=="move"||p.op=="pose"){
                 if(peer.connected)Write(connection,NetworkPipeline.Null,data);
@@ -101,6 +101,24 @@ public sealed class CloudRoom : IDisposable {
             else peer.wire.Dispose();
         };
         return peer;
+    }
+    // Relay frames carry voice in binary so they fit without JSON or base64 expansion.
+    public static byte[] Encode(Packet p){
+        if(p.op!="audio"&&p.op!="voice")return Encoding.UTF8.GetBytes(JsonUtility.ToJson(p));
+        var block=Convert.FromBase64String(p.text);
+        var bytes=new byte[13+block.Length];
+        bytes[0]=(byte)(p.op=="voice"?1:2);
+        Buffer.BlockCopy(BitConverter.GetBytes(p.a),0,bytes,1,4);
+        Buffer.BlockCopy(BitConverter.GetBytes(p.b),0,bytes,5,4);
+        Buffer.BlockCopy(BitConverter.GetBytes(p.seq),0,bytes,9,4);
+        Buffer.BlockCopy(block,0,bytes,13,block.Length);
+        return bytes;
+    }
+    static Packet Decode(byte[] bytes){
+        if(bytes.Length==493&&(bytes[0]==1||bytes[0]==2))
+            return new Packet(bytes[0]==1?"voice":"audio",BitConverter.ToInt32(bytes,1),Convert.ToBase64String(bytes,13,480)){
+                b=BitConverter.ToInt32(bytes,5),seq=BitConverter.ToInt32(bytes,9)};
+        return JsonUtility.FromJson<Packet>(Encoding.UTF8.GetString(bytes));
     }
     bool Write(NetworkConnection c,NetworkPipeline pipe,byte[] data){
         if(driver.BeginSend(pipe,c,out var writer,data.Length)!=0)return false;
@@ -128,7 +146,7 @@ public sealed class CloudRoom : IDisposable {
             var bytes=new byte[input.Length];
             for(int i=0;i<bytes.Length;i++)bytes[i]=input.ReadByte();
             try{
-                var packet=JsonUtility.FromJson<Packet>(Encoding.UTF8.GetString(bytes));
+                var packet=Decode(bytes);
                 if(hosting&&peer.wire.identity==null){
                     if(packet.op=="join"&&packet.proof?.Length==32){peer.login=packet;Debug.Log("Relay join received");}
                 }else peer.wire.Feed(packet);
@@ -178,6 +196,10 @@ public sealed class CloudRoom : IDisposable {
     }
     public void Dispose(){
         if(disposed)return;
+        if(!hosting&&driver.IsCreated&&local!=null&&!local.closed){
+            local.Send(new Packet("leave"){seq=int.MaxValue});
+            Tick();driver.ScheduleUpdate().Complete();
+        }
         disposed=true;CloseDriver();if(lobby!=null)Leave();
     }
 }

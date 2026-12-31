@@ -9,7 +9,9 @@ public sealed class CafeServer : IDisposable {
         public RoomWire link;
         public string name;
         public bool ready;
-        public int request;
+        public int request,cash,pc,drinkFrom;
+        public float expires,sipUntil;
+        public bool placed;
         public float until;
         public Packet pose;
         public bool incoming;public int chair=-1,order=-1,sips,bill,call,ring,challenge;
@@ -32,6 +34,7 @@ public sealed class CafeServer : IDisposable {
     readonly TcpListener listener;
     readonly string code;
     public readonly string ownerTicket=Guid.NewGuid().ToString("N");
+    public int startingCash=20;
     int serial=600;
     float tick,lastOrder;
     public CafeServer(string secret,Cafe.Seat[] seats,int[] costs,bool localOnly,bool internet=false){
@@ -55,7 +58,7 @@ public sealed class CafeServer : IDisposable {
             var conn=listener.AcceptTcpClient();
             if(!Private(((IPEndPoint)conn.Client.RemoteEndPoint).Address)||guests.Count>=16)conn.Close();else guests.Add(new Guest{link=new RoomWire(conn)});
         }
-        foreach(var g in guests.ToArray())g.link.Poll(p=>Handle(g,p));
+        foreach(var g in guests.ToArray())g.link.Poll(p=>Handle(g.Id==0?g:Find(g.Id)??g,p));
         for(int i=guests.Count-1;i>=0;i--){
             var g=guests[i];
             if(g.link.closed){
@@ -77,8 +80,9 @@ public sealed class CafeServer : IDisposable {
         foreach(var g in guests){
             if(g.Id==0)continue;
             if(g.ring!=0&&now-g.ringAt>23)Hang(g);
-            if(g.readyAt>0&&now>=g.readyAt){g.readyAt=0;g.sips=3;var payer=Find(g.payer);(payer??g).bill+=prices[g.order];}
-            g.Send(new Packet("bill",g.bill){yaw=hour});g.pose.id=g.Id;g.pose.b=g.chair;g.pose.c=g.sips;g.pose.d=g.order;
+            if(g.readyAt>0&&now>=g.readyAt){g.readyAt=0;g.sips=3;g.placed=true;}
+            g.Send(new Packet("bill",g.bill){yaw=hour,b=g.cash});
+            g.pose.label=g.pc>0?"pc/"+g.pc:"";g.pose.placed=g.placed;g.pose.sip=g.sipUntil>now;g.pose.id=g.Id;g.pose.b=g.chair;g.pose.c=g.sips;g.pose.d=g.order;
             Broadcast(g.pose);
             if(g==guests[0])Broadcast(new Packet("alive"));
         }
@@ -89,6 +93,12 @@ public sealed class CafeServer : IDisposable {
     Vector3 Head(Guest g)=>Place(g)+Vector3.up*(g.chair<0?1.55f:1.13f);
     bool Same(Guest a,Guest b)=>b!=null&&a!=b&&a.chair>=0&&b.chair>=0&&
         (places[a.chair].Cup-places[b.chair].Cup).sqrMagnitude<.9f;
+    void Act(Guest g,string action){g.pose.seq++;g.pose.action=action;}
+    // Server-side hook only. Never include private assignments in the public actor frame.
+    public void AssignMission(int actor,string assignment){
+        if(!string.IsNullOrWhiteSpace(assignment)&&assignment.Length<=80)
+            Find(actor)?.Send(new Packet("mission",0,assignment));
+    }
     void Message(Guest g,string s)=>g.Send(new Packet("note",0,s));
     void Hang(Guest g){
         var other=Find(g.call!=0?g.call:g.ring);
@@ -104,7 +114,8 @@ public sealed class CafeServer : IDisposable {
     void LeaveTable(Guest g){
         End(g);g.challenge=0;
         foreach(var other in guests)if(other.challenge==g.Id)other.challenge=0;
-        g.chair=g.order=-1;g.sips=g.bill=0;g.readyAt=0;
+        g.chair=g.order=-1;g.sips=g.drinkFrom=0;g.readyAt=0;g.placed=false;
+        foreach(var peer in guests)if(peer.drinkFrom==g.Id)peer.drinkFrom=0;
     }
     void State(Match m){
         var game=m.game;
@@ -136,13 +147,14 @@ public sealed class CafeServer : IDisposable {
                     Hang(old);old.link.Dispose();old.link=g.link;old.link.id=id;old.until=0;
                     guests.Remove(g);
                     old.Send(new Packet("hello",id){pos=Place(old)});
+                    if(old.pc!=0)old.Send(new Packet("pc",old.pc));
                     foreach(var match in matches)if(match.Includes(old))State(match);
                     return;
                 }
             }
             if(guests.FindAll(x=>x.Id!=0).Count>=12){g.link.Dispose();return;}
             if(listener!=null)g.link.owner=p.proof==ownerTicket;
-            g.link.id=++serial;
+            g.link.id=++serial;g.cash=Mathf.Clamp(startingCash,0,10000);
             g.name=System.Text.RegularExpressions.Regex.Replace(p.label??"","[^\\p{L}0-9 _-]","").Trim();
             if(g.name.Length>16)g.name=g.name.Substring(0,16);
             if(g.name.Length==0)g.name="Friend";
@@ -166,28 +178,77 @@ public sealed class CafeServer : IDisposable {
                 if(target.link.identity!=null){kicked.Add(target.link.identity);remove?.Invoke(target.link.identity);}
                 target.link.Dispose();
             }break;
+        case "leave":g.link.identity=null;g.link.Dispose();break;
+        case "pc":
+            if(p.a==0){g.pc=0;break;}
+            if(g.chair>=0||p.a!=Cafe.Station(Place(g))||!RoomAnchors.Points.ContainsKey("pc/"+p.a))break;
+            if(guests.Exists(x=>x!=g&&x.pc==p.a)){Message(g,"PC occupied");break;}
+            g.pc=p.a;g.Send(new Packet("pc",g.pc));break;
+        case "interact":
+            if(p.text==null||!RoomAnchors.Points.TryGetValue(p.text,out var point)||(Place(g)-point).sqrMagnitude>2.25f)break;
+            if(RoomAnchors.Market(p.text)){
+                if(g.cash<1){Message(g,"Need 1 LE");break;}
+                g.cash--;Message(g,"Bought bread • 1 LE");Act(g,"Purchase");
+            }else{
+                Act(g,p.text.StartsWith("Anchor_Door")?"Knock":"Inspect");
+                Message(g,g.pose.action);
+            }
+            break;
+        case "ask":
+            if(target!=null&&!target.link.closed){
+                target.Send(new Packet("request",g.Id));Message(g,"Asked for 1 LE");
+            }break;
+        case "gift":
+            if(target==null||target.link.closed||g.cash<1){Message(g,"Transfer unavailable");break;}
+            g.cash--;target.cash++;Message(g,"Sent 1 LE");Message(target,g.name+" sent 1 LE");break;
+        case "pass":
+            var friend=guests.Find(x=>Same(g,x)&&!x.link.closed&&x.order<0);
+            if(g.sips==0||friend==null){Message(g,"Need a drink and an empty place");break;}
+            friend.drinkFrom=g.Id;friend.expires=now+12;
+            friend.Send(new Packet("drinkOffer",g.Id));Message(g,"Drink offered");break;
+        case "receive":
+            if(target==null||g.drinkFrom!=target.Id||now>g.expires||!Same(g,target)||target.sips<1||g.order>=0)break;
+            g.drinkFrom=0;
+            if(p.b==0){Message(target,"Drink refused");break;}
+            g.placed=true;g.sips=target.sips;g.order=target.order;target.order=-1;target.sips=0;
+            Act(target,"Handoff");Act(g,"Receive");break;
+        case "place":
+            if(g.sips>0&&g.chair>=0){g.placed=!g.placed;Act(g,g.placed?"Place":"Pickup");}break;
         case "move":
             if(p.pos.sqrMagnitude<10000 && Mathf.Abs(p.yaw)<1000 && (g.pose.pos-p.pos).sqrMagnitude<16){
-                g.pose.pos=p.pos;g.pose.yaw=p.yaw;g.pose.text=Mathf.Clamp(p.a,0,10).ToString();
+                if(g.chair<0&&g.pc==0)g.pose.pos=p.pos;
+                g.pose.yaw=p.yaw;
+                if(p.look.sqrMagnitude<=1.01f)g.pose.look=p.look;
+                if(p.velocity.sqrMagnitude<144)g.pose.velocity=p.velocity;
+                g.pose.grounded=p.grounded;
+                int emote=Mathf.Clamp(p.a,0,9);
+                if(emote>0&&emote<9&&g.pose.text!=emote.ToString())Act(g,"Gesture"+emote);
+                g.pose.text=emote.ToString();
             }break;
         case "seat":
-            if(g.chair>=0||p.a<0||p.a>=places.Length||(places[p.a].Place-g.pose.pos).sqrMagnitude>4){Message(g,"Move closer");break;}
+            if(g.pc!=0||g.chair>=0||p.a<0||p.a>=places.Length||(places[p.a].Place-g.pose.pos).sqrMagnitude>4){Message(g,"Move closer");break;}
             if(guests.Exists(x=>x.chair==p.a)){Message(g,"Seat taken");break;}
             g.chair=p.a;break;
         case "stand":LeaveTable(g);break;
         case "buy":
             var buyer=p.b==0?g:Find(p.b);
             if(buyer==null||buyer!=g&&!Same(g,buyer)||buyer.chair<0||buyer.order!=-1||p.a<0||p.a>=prices.Length)break;
+            if(g.cash<prices[p.a]){Message(g,"Not enough cash");break;}
+            g.cash-=prices[p.a];g.bill+=prices[p.a];
             buyer.order=p.a;lastOrder=Mathf.Max(now,lastOrder)+2.4f;buyer.readyAt=lastOrder;
             buyer.payer=g.Id;
             break;
-        case "sip":if(g.sips>0&&--g.sips==0)g.order=-1;break;
+        case "sip":
+            if(g.sips>0&&now>=g.sipUntil){
+                g.sipUntil=now+.8f;Act(g,"Sip");g.placed=true;
+                if(--g.sips==0)g.order=-1;
+            }break;
         case "pay":Message(g,"Settled "+g.bill+" LE");g.bill=0;break;
         case "sms":
-            if(target!=null&&p.text!=null&&p.text.Length>0&&p.text.Length<=55){target.Send(new Packet("sms",g.Id,p.text));Message(g,"Delivered to room link");}
+            if(target!=null&&!target.link.closed&&p.text!=null&&p.text.Length>0&&p.text.Length<=55){target.Send(new Packet("sms",g.Id,p.text));Message(g,"Delivered to room link");}
             else Message(g,"Contact unavailable");break;
         case "dial":
-            if(target==null||target.ring!=0||target.call!=0||g.ring!=0||g.call!=0){Message(g,"Line busy");break;}
+            if(target==null||target.link.closed||target.ring!=0||target.call!=0||g.ring!=0||g.call!=0){Message(g,"Line busy");break;}
             g.incoming=false;target.incoming=true;g.ring=target.Id;target.ring=g.Id;g.ringAt=target.ringAt=now;
             target.Send(new Packet("ring",g.Id));g.Send(new Packet("dialing",target.Id));break;
         case "answer":
@@ -198,6 +259,7 @@ public sealed class CafeServer : IDisposable {
         case "hang":Hang(g);break;
         case "voice":
             if(p.b!=g.call||p.text==null||p.text.Length!=640||g.ring!=0)break;
+            if(!Convert.TryFromBase64String(p.text,new byte[480],out var bytes)||bytes!=480)break;
             foreach(var peer in guests)if(peer.Id!=0&&peer!=g&&(g.call!=0?peer.Id==g.call:peer.call==0&&
                 Vector3.Distance(Head(g),Head(peer))<VoiceFrame.Range(p.a)))peer.Send(new Packet("audio",g.Id,p.text){seq=p.seq,b=g.call!=0?2:p.a==1?1:p.a==3?3:0});
             break;
@@ -212,6 +274,7 @@ public sealed class CafeServer : IDisposable {
         case "decline":Find(g.challenge)?.Send(new Packet("note",0,"Challenge declined"));g.challenge=0;break;
         case "accept":
             if(m!=null||!Same(g,target)||g.challenge!=p.a||matches.Exists(r=>r.Includes(target)))break;
+            g.watch=target.watch=null;
             m=new Match{one=target,two=g,turn=target};matches.Add(m);g.challenge=target.challenge=0;m.game.Deal();State(m);break;
         case "play":
             if(m==null||m.turn!=g||m.game.done||p.a< -1)break;
