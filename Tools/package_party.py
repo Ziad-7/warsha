@@ -1,7 +1,7 @@
 from pathlib import Path
 from zipfile import ZipFile,ZIP_DEFLATED
 root=Path(__file__).resolve().parents[1]
-build=root/'BuildPhase3'
+build=root/'BuildPhase3Integrated'
 out=root/'Builds/Warsha-Friends.zip'
 out.parent.mkdir(exist_ok=True)
 with ZipFile(out,'w',compression=ZIP_DEFLATED,compresslevel=2) as z:

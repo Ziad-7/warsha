@@ -17,9 +17,15 @@ git lfs fsck
 1. Add the cloned folder in Unity Hub. Select the directory containing Assets, Packages and ProjectSettings.
 2. Open with the exact editor version above. Allow time for package resolution, asset import and shader compilation.
 3. Open **Assets/Ahwa2006.unity** and press Play. In a standalone build, press Enter at the menu.
-4. See [controls](PLAY.md). Press P and try 1 → 1 → 2 to invite Karim to the cyber room. All messages are local.
+4. See [controls](PLAY.md). Press P and try 1 → 1 → 2 to invite Karim to the cyber room. Offline messages are simulated. In a LAN room, messages go to the selected player through the host.
 
 The project includes the generated scene, meshes, textures and sounds. You do not need the original browser or Unreal projects. Tools/convert.py and Tools/mix.py are optional re-import utilities that require external source material. Leave them alone during normal development. With Python 3 installed, run `python Tools/check.py` to validate the mesh archive and seating layout.
+
+## Integrated Windows game
+
+Select **Warsha → Build integrated Windows game**, then run **Play-Multiplayer.cmd** or **BuildPhase3Integrated/Warsha.exe**. This includes the café, the neighborhood and the gameplay scene. See [LAN setup and checks](MULTIPLAYER.md). Internet relay support is still pending.
+
+The separate **Build Windows neighborhood preview** command is for environment review. It omits the gameplay scene.
 
 ## Work together
 

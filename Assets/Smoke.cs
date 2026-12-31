@@ -1,6 +1,29 @@
 using UnityEngine;
 using System.Collections;
 public partial class Cafe {
+    IEnumerator MarketCheck(){
+        yield return new WaitForSecondsRealtime(2);
+        var rt=RenderTexture.GetTemporary(960,540,24);
+        var image=new Texture2D(960,540,TextureFormat.RGB24,false);
+        var previous=RenderTexture.active;
+        var oldTarget=view.targetTexture;
+        view.targetTexture=rt;
+        void Shot(string name,Vector3 pos,Vector3 target){
+            view.transform.position=pos;
+            view.transform.LookAt(target);
+            view.Render();
+            RenderTexture.active=rt;
+            image.ReadPixels(new Rect(0,0,960,540),0,0);
+            System.IO.File.WriteAllBytes(name+".png",image.EncodeToPNG());
+        }
+        Shot("Market",new Vector3(8,1.7f,15.7f),new Vector3(10,1.5f,11));
+        Shot("Roof",new Vector3(17,13.85f,1.1f),new Vector3(11,4,-11));
+        view.targetTexture=oldTarget;
+        RenderTexture.active=previous;
+        RenderTexture.ReleaseTemporary(rt);
+        Destroy(image);
+        Application.Quit();
+    }
     IEnumerator CheckVisit(){
         yield return new WaitForSeconds(1);
         Application.targetFrameRate=60;

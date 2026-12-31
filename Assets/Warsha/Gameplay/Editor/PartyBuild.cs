@@ -3,6 +3,7 @@ using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEditor.Build.Reporting;
 public static class PartyBuild{
+    [MenuItem("Warsha/Build integrated Windows game")]
     public static void Make(){
         const string scene="Assets/Warsha/Scenes/Gameplay.unity";
         if(!System.IO.File.Exists(scene)){
@@ -21,7 +22,7 @@ public static class PartyBuild{
             Object.FindAnyObjectByType<CafeAnchor>().transform.position=pos;
             EditorSceneManager.SaveScene(UnityEngine.SceneManagement.SceneManager.GetActiveScene());
         }
-        var r=BuildPipeline.BuildPlayer(new[]{"Assets/Ahwa2006.unity",scene},"BuildPhase3/Warsha.exe",BuildTarget.StandaloneWindows64,BuildOptions.None);
+        var r=BuildPipeline.BuildPlayer(new[]{"Assets/Ahwa2006.unity",scene,"Assets/Warsha/Scenes/Environment.unity"},"BuildPhase3Integrated/Warsha.exe",BuildTarget.StandaloneWindows64,BuildOptions.None);
         if(r.summary.result!=BuildResult.Succeeded)throw new System.Exception("Build failed");
     }
 }

@@ -11,4 +11,7 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/Warsha/Scenes/Gameplay.unity
     guid: c1094ad310cccb44bb746c26f149bdc7
+  - enabled: 1
+    path: Assets/Warsha/Scenes/Environment.unity
+    guid: dd5a6b7613f7c6e4aa1a52b3062e0a6f
   m_configObjects: {}

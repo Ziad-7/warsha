@@ -2,7 +2,7 @@
 
 Use the same Windows build on both computers. The earlier Phase 2 executable cannot join these sessions.
 
-1. Run Play-Multiplayer.cmd or BuildPhase3/Warsha.exe. Select **Multiplayer / Host or join** at the bottom. Select a portrait.
+1. Run Play-Multiplayer.cmd or BuildPhase3Integrated/Warsha.exe. Select **Multiplayer / Host or join** at the bottom. Select a portrait.
 2. Host one room. The eight-character code appears at top left. Give your friend the code and the host's private IPv4 address. Use ipconfig to identify the active LAN or private VPN adapter. 127.0.0.1 works for a second window on the same PC.
 3. The guest enters the address and code and selects **Join room**. If Windows asks, allow this application on the trusted private network only. The host listens on TCP 31761. Never forward the port to the internet. Use an existing private VPN for different networks.
 4. Use Esc → Room & voice for the roster, per-player mute, volume, microphone device, opt-in microphone, automatic voice, silent handset and leaving. Microphone starts off. K talks, Left Alt whispers, and auto voice is optional. The host leaving ends the session. An online menu does not pause other players.
@@ -18,7 +18,7 @@ Player positions are client driven with host bounds checks. Host owns seats, dri
 
 ## Environment integration
 
-Leave Assets/Ahwa2006.unity untouched. Assets/Warsha/Scenes/Gameplay.unity loads additively in the Phase 3 build. CafeAnchor on a transform supplies a stable ID and kind. Spawn 0 sets the base spawn. SeatPoint IDs 0–11 override the corresponding fallback seats in Seats.json. Assign the cup child transform and orient the seat toward the table. Both players need the same environment. Pair seats with cup anchors less than 0.95 m apart. TablePoint, ComputerStation, DoorInteraction, OrderPoint and ActivityPoint mark future integration points. Other scenes must be loaded before anchor discovery. Keep the folder GUIDs for your own scene when merging work.
+Leave Assets/Ahwa2006.unity untouched. Gameplay and Environment load additively with Ahwa2006 active. The integrated player uses InitParty. The separate WARSHA_NEIGHBORHOOD preview uses NeighborhoodPlayer instead. CafeAnchor on a transform supplies a stable ID and kind. Spawn 0 sets the base spawn. SeatPoint IDs 0–11 override the corresponding fallback seats in Seats.json. Assign the cup child transform and orient the seat toward the table. Both players need the same environment. Pair seats with cup anchors less than 0.95 m apart. TablePoint, ComputerStation, DoorInteraction, OrderPoint and ActivityPoint mark future integration points. Gameplay anchors are discovered when Gameplay is ready. Keep network seat and spawn anchors in that scene. Keep the folder GUIDs for your own scene when merging work.
 
 ## Build and reproduce
 
