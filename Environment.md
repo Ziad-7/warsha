@@ -34,7 +34,7 @@ Frames advanced from 747 to 841. The console reported zero errors and one legacy
 ## Roadmap
 
 1. Verified reference survey and Play Mode baseline.
-2. Pending modular additive scene and prefabs.
+2. Establish additive environment and reusable prefabs. Two scenes running at frame 238, zero errors. Checked garden seating from two angles. Quarter.Build regenerates the scene and prefab meshes, replacing manual edits. Keep a checkpoint before rebuilding.
 3. Pending café architecture and furniture.
 4. Pending residential street.
 5. Pending garden and pyramid views.
@@ -45,4 +45,3 @@ Frames advanced from 747 to 841. The console reported zero errors and one legacy
 10. Pending lighting and spatial audio.
 11. Pending performance and collision checks.
 12. Pending integration review and pull request.
-
