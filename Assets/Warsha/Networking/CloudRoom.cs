@@ -47,7 +47,7 @@ public sealed class CloudRoom : IDisposable {
             var allocation=await RelayService.Instance.CreateAllocationAsync(11);
             relayCode=await RelayService.Instance.GetJoinCodeAsync(allocation.AllocationId);
             if(disposed)return;
-            Start(allocation.ToRelayServerData("dtls"));
+            Start(allocation.ToRelayServerData("wss"));
             lobby=await LobbyService.Instance.CreateLobbyAsync("Warsha",12,new CreateLobbyOptions{
                 IsPrivate=true,Data=new Dictionary<string,DataObject>{
                     {"relay",new DataObject(DataObject.VisibilityOptions.Member,relayCode)},
@@ -73,21 +73,23 @@ public sealed class CloudRoom : IDisposable {
         CloseDriver();
         var allocation=await RelayService.Instance.JoinAllocationAsync(relayCode);
         if(disposed)return;
-        Start(allocation.ToRelayServerData("dtls"));
-        var peer=Attach(driver.Connect(allocation.ToRelayServerData("dtls").Endpoint));
+        Start(allocation.ToRelayServerData("wss"));
+        var peer=Attach(driver.Connect(allocation.ToRelayServerData("wss").Endpoint));
         local=peer.wire;
         login.identity=Identity;login.proof=ticket;
         local.Send(login);
     }
+    string relayState;
     void Start(RelayServerData data){
         var settings=new NetworkSettings();
         settings.WithRelayParameters(ref data);
-        driver=NetworkDriver.Create(settings);settings.Dispose();
+        driver=NetworkDriver.Create(new WebSocketNetworkInterface(),settings);settings.Dispose();
         reliable=driver.CreatePipeline(typeof(ReliableSequencedPipelineStage));
         if(driver.Bind(NetworkEndpoint.AnyIpv4)!=0||(hosting&&driver.Listen()!=0))
             throw new InvalidOperationException("Transport bind failed");
     }
     Peer Attach(NetworkConnection connection){
+        Debug.Log("Relay peer attached "+hosting);
         var peer=new Peer{connected=hosting};
         peers.Add(connection,peer);
         peer.wire.transmit=p=>{
@@ -108,6 +110,8 @@ public sealed class CloudRoom : IDisposable {
     public void Tick(){
         if(!driver.IsCreated||disposed)return;
         driver.ScheduleUpdate().Complete();
+        string state=driver.GetRelayConnectionStatus().ToString();
+        if(state!=relayState){Debug.Log("Relay state "+state);relayState=state;}
         if(hosting){
             NetworkConnection incoming;
             while((incoming=driver.Accept()).IsCreated)Attach(incoming);
@@ -118,15 +122,15 @@ public sealed class CloudRoom : IDisposable {
         NetworkEvent.Type type;
         while((type=driver.PopEvent(out var c,out var input))!=NetworkEvent.Type.Empty){
             if(!peers.TryGetValue(c,out var peer))continue;
-            if(type==NetworkEvent.Type.Disconnect){peer.wire.Dispose();continue;}
-            if(type==NetworkEvent.Type.Connect){peer.connected=true;continue;}
+            if(type==NetworkEvent.Type.Disconnect){Debug.LogWarning("Relay peer lost "+(input.Length>0?input.ReadByte():0));peer.wire.Dispose();continue;}
+            if(type==NetworkEvent.Type.Connect){Debug.Log("Relay peer connected");peer.connected=true;continue;}
             if(type!=NetworkEvent.Type.Data||input.Length>1100)continue;
             var bytes=new byte[input.Length];
             for(int i=0;i<bytes.Length;i++)bytes[i]=input.ReadByte();
             try{
                 var packet=JsonUtility.FromJson<Packet>(Encoding.UTF8.GetString(bytes));
                 if(hosting&&peer.wire.identity==null){
-                    if(packet.op=="join"&&packet.proof?.Length==32)peer.login=packet;
+                    if(packet.op=="join"&&packet.proof?.Length==32){peer.login=packet;Debug.Log("Relay join received");}
                 }else peer.wire.Feed(packet);
             }catch(Exception){peer.wire.Dispose();}
         }
@@ -147,9 +151,9 @@ public sealed class CloudRoom : IDisposable {
                 var p=peer.login;if(p==null)continue;
                 var user=updated.Players.Find(x=>x.Id==p.identity);
                 if(user?.Data==null||!user.Data.TryGetValue("ticket",out var proof)||proof.Value!=Digest(p.proof)){
-                    peer.wire.Dispose();continue;
+                    Debug.LogWarning("Lobby member rejected "+(user!=null));peer.wire.Dispose();continue;
                 }
-                peer.wire.identity=user.Id;peer.login=null;p.proof=null;
+                Debug.Log("Lobby member verified");peer.wire.identity=user.Id;peer.login=null;p.proof=null;
                 server.Accept(peer.wire);peer.wire.Feed(p);
             }
         }catch(Exception){Debug.LogWarning("Room membership check unavailable");}

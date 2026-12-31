@@ -51,7 +51,7 @@ public sealed class RoomWire : IDisposable {
     }
     public void Poll(Action<Packet> handle){
         if(closed)return;
-        if(Time.realtimeSinceStartup-last>12){Dispose();return;}
+        if(Time.realtimeSinceStartup-last>20){Debug.LogWarning("Room wire idle");Dispose();return;}
         try{
             if(socket==null){
                 while(!closed&&inbox.Count>0){last=Time.realtimeSinceStartup;handle(inbox.Dequeue());}

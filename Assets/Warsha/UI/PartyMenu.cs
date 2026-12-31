@@ -41,14 +41,15 @@ public partial class Cafe {
             Label(36,59,530,38,"Room "+code+"     /     #"+me+"      "+(others.Count+1)+"   "+ping+" ms",16,brass);
             if(GUI.Button(new Rect(423,60,125,33),roster.TryGetValue(me,out var mine)&&mine.b==1?"Ready ✓":"Ready?"))Send("ready");
             var devices=Microphone.devices;
+            if(mic){Label(32,110,270,28,"Level "+Mathf.RoundToInt(peak*100)+"%   •   test only",15,paper);if(GUI.Button(new Rect(310,111,242,30),"Shout • "+shout))shout=shout==KeyCode.L?KeyCode.T:KeyCode.L;}
             if(!mic&&GUI.Button(new Rect(32,111,520,30),devices.Length==0?"No microphone detected":devices[deviceIndex%devices.Length]+"   >"))deviceIndex++;
             if(GUI.Button(new Rect(32,151,245,34),mic?"Disable microphone":"Enable microphone")){if(mic)StopMic();else StartMic();}
             if(mic&&GUI.Button(new Rect(289,151,263,34),automatic?"Auto voice ON":"Push K / Alt whisper"))automatic=!automatic;
             Label(32,193,170,34,"Voice volume",15,paper);voiceLevel=GUI.HorizontalSlider(new Rect(184,207,360,25),voiceLevel,0,1);
             int i=0;
             foreach(var pair in others){
-                var voice=pair.Value.speaker;voice.gain=voiceLevel;
-                if(GUI.Button(new Rect(32+i%2*262,234+i/2*28,198,26),(roster.TryGetValue(pair.Key,out var info)?info.c==1?"… ":info.b==1?"✓ ":"":"")+NameOf(pair.Key)+(voice.muted?"   Unmute":"   Mute")))voice.muted=!voice.muted;
+                var voice=pair.Value.speaker;voice.gain=GUI.HorizontalSlider(new Rect(165+i%2*262,242+i/2*28,60,20),voice.gain,0,1);
+                if(GUI.Button(new Rect(32+i%2*262,234+i/2*28,130,26),(roster.TryGetValue(pair.Key,out var info)?info.c==1?"… ":info.b==1?"✓ ":"":"")+NameOf(pair.Key)+(voice.muted?"   Unmute":"   Mute")))voice.muted=!voice.muted;
                 if(host!=null&&GUI.Button(new Rect(232+i%2*262,234+i/2*28,54,26),"Kick"))Send("kick",pair.Key);
                 i++;
             }
@@ -60,6 +61,7 @@ public partial class Cafe {
     void PartyHUD(){
         if(Online){
             RectFill(12,12,310,58,ink);
+            if(sending>Time.unscaledTime)Label(333,13,200,28,call!=0?"MIC • CALL":"MIC • LOCAL",16,brass);
             Label(23,13,290,26,"#"+me+"    ROOM "+code+"    "+(others.Count+1)+"/12",15,brass);
             string hint=ring!=0?"Call "+NameOf(ring)+"  Y answer / N decline":dialing!=0?"Dialing    N cancel":call!=0?"Call "+NameOf(call)+"    N hang up":offer!=0?"Dominoes #"+offer+"    Y accept / N decline":sending>Time.unscaledTime?"Speaking":"J gestures    Esc room    P phone";
             Label(23,37,290,29,hint,14,paper);

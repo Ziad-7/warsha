@@ -40,6 +40,7 @@ public partial class Cafe {
         Connect(leader,true);
         }
         yield return Until(()=>Online&&others.Count==1,"joined");
+        if(contacts.Count==0)yield break;
         var other=contacts[0];
         yield return Delay(.7f);
         ScreenCapture.CaptureScreenshot(role+"Room.png");
@@ -60,7 +61,7 @@ public partial class Cafe {
             yield return Until(()=>ring==other,"incoming");Send("answer",other);
         }
         yield return Until(()=>call==other,"call accepted");
-        Send("voice",0,System.Convert.ToBase64String(new byte[960]),call);
+        for(int n=0;n<4;n++){Send("voice",0,VoiceFrame.Encode(new float[480]),call);yield return Delay(.03f);}
         yield return Until(()=>others[other].speaker.speaking>Time.unscaledTime,"voice path");
         if(leader){Send("hang");Send("buy",0,null,other);}
         yield return Until(()=>leader?bill==1:remaining==3,"drink for friend");
@@ -78,6 +79,6 @@ public partial class Cafe {
         yield return Until(()=>!game.done,"rematch");
         if(!leader){yield return Delay(.7f);Disconnect("");}
         else yield return Until(()=>others.Count==0,"disconnect");
-        Debug.Log(role+" SESSION PASS");Application.Quit(0);
+        Debug.Log(role+" SESSION PASS ping "+ping);Application.Quit(0);
     }
 }

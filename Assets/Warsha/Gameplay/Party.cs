@@ -186,12 +186,12 @@ public partial class Cafe {
         case "finish":spectating=false;domino=false;opponent=0;break;
         case "ring":ring=p.a;break;
         case "dialing":dialing=p.a;break;
-        case "call":ring=dialing=0;call=p.a;phone.data.calls.Insert(0,NameOf(call)+"   "+Clock);break;
+        case "call":foreach(var av in others.Values)av.speaker.Flush();ring=dialing=0;call=p.a;phone.data.calls.Insert(0,NameOf(call)+"   "+Clock);break;
         case "end":
             if(ring!=0)phone.data.calls.Insert(0,NameOf(ring)+"   "+Clock);
-            if(call!=0)StopMic();
+            if(call!=0){StopMic();foreach(var av in others.Values)av.speaker.Flush();}
             ring=dialing=call=0;break;
-        case "audio":if(others.TryGetValue(p.a,out var guest))guest.speaker.Play(p.text,p.b);break;
+        case "audio":if(others.TryGetValue(p.a,out var guest))if(p.b==2?call==p.a:call==0)guest.speaker.Play(p.text,p.b,p.seq);break;
         }
     }
     string NameOf(int id)=>roster.TryGetValue(id,out var member)?member.text+" "+id:others.TryGetValue(id,out var a)?TeamCast.Names[a.skin]+" "+id:"Guest "+id;
@@ -229,10 +229,10 @@ public partial class Cafe {
             a.renderers=a.body.GetComponentsInChildren<Renderer>(true);
             a.limbs=new[]{a.body.Find("Ziad_thigh_l"),a.body.Find("Ziad_thigh_r"),a.body.Find("Ziad_upperarm_l"),a.body.Find("Ziad_upperarm_r")};
             cast.Apply(a.body,p.a);cast.Apply(a.seated,p.a,true);cast.Dress(a.arm,p.a);
-            a.speaker=a.body.gameObject.AddComponent<VoicePlayer>();a.speaker.gain=voiceLevel;others.Add(p.id,a);RefreshPeople();
+            a.speaker=a.body.gameObject.AddComponent<VoicePlayer>();a.speaker.listener=this;others.Add(p.id,a);RefreshPeople();
         }
         a.destination=p.pos;a.yaw=p.yaw;a.chair=p.b;int.TryParse(p.text,out a.gesture);
-        bool sitting=p.b>=0;
+        bool sitting=p.b>=0;a.speaker.headHeight=sitting?1.13f:1.55f;
         foreach(var rend in a.renderers)rend.enabled=!sitting;
         a.seated.gameObject.SetActive(sitting);a.arm.gameObject.SetActive(sitting);
         a.tea.gameObject.SetActive(sitting&&p.c>0&&Beverage(p.d)=="Tea");

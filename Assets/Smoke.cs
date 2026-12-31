@@ -3,6 +3,22 @@ using System.Collections;
 public partial class Cafe {
     IEnumerator MarketCheck(){
         yield return new WaitForSecondsRealtime(2);
+        Physics.SyncTransforms();
+        void Probe(string name,Vector3 a,Vector3 b){
+            Debug.Log($"Acoustics {name} distance={Vector3.Distance(a,b):F1} blocked={VoiceFrame.Blocked(a,b)}");
+        }
+        Probe("cafe-cyber",new Vector3(6,1.55f,4),new Vector3(9,1.55f,4));
+        Probe("oven doorway",new Vector3(5.43f,1.55f,8.75f),new Vector3(5.43f,1.55f,10.15f));
+        Probe("flat",new Vector3(-25,1.55f,12),new Vector3(-25,1.55f,14));
+        Probe("tyre",new Vector3(-29.9f,1.55f,10.8f),new Vector3(-29.9f,1.55f,13.6f));
+        Probe("roof",new Vector3(18,1.55f,3),new Vector3(18,13.79f,3));
+        var tone=new float[480];
+        for(int i=0;i<tone.Length;i++)tone[i]=Mathf.Sin(i*.09f)*.5f;
+        var audio=VoiceFrame.Encode(tone);
+        var decoded=VoiceFrame.Decode(audio);
+        float error=0;
+        for(int i=0;i<tone.Length;i++)error=Mathf.Max(error,Mathf.Abs(decoded[i]-tone[i]));
+        Debug.Log($"Synthetic voice max error {error:F4} bytes {System.Text.Encoding.UTF8.GetByteCount(JsonUtility.ToJson(new Packet("voice",3,audio){seq=99999,b=614}))}");
         var rt=RenderTexture.GetTemporary(960,540,24);
         var image=new Texture2D(960,540,TextureFormat.RGB24,false);
         var previous=RenderTexture.active;

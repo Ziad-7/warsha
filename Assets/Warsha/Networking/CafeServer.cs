@@ -86,6 +86,7 @@ public sealed class CafeServer : IDisposable {
     void Broadcast(Packet p){foreach(var g in guests)if(g.Id>0)g.Send(p);}
     Guest Find(int id)=>id>0?guests.Find(g=>g.Id==id):null;
     Vector3 Place(Guest g)=>g.chair<0?g.pose.pos:places[g.chair].Place;
+    Vector3 Head(Guest g)=>Place(g)+Vector3.up*(g.chair<0?1.55f:1.13f);
     bool Same(Guest a,Guest b)=>b!=null&&a!=b&&a.chair>=0&&b.chair>=0&&
         (places[a.chair].Cup-places[b.chair].Cup).sqrMagnitude<.9f;
     void Message(Guest g,string s)=>g.Send(new Packet("note",0,s));
@@ -196,9 +197,9 @@ public sealed class CafeServer : IDisposable {
             }break;
         case "hang":Hang(g);break;
         case "voice":
-            if(p.b!=g.call||p.text==null||p.text.Length!=1280||g.ring!=0)break;
+            if(p.b!=g.call||p.text==null||p.text.Length!=640||g.ring!=0)break;
             foreach(var peer in guests)if(peer.Id!=0&&peer!=g&&(g.call!=0?peer.Id==g.call:peer.call==0&&
-                Vector3.Distance(Place(g),Place(peer))<(p.a==1?3:14)))peer.Send(new Packet("audio",g.Id,p.text){b=g.call!=0?2:p.a==1?1:0});
+                Vector3.Distance(Head(g),Head(peer))<VoiceFrame.Range(p.a)))peer.Send(new Packet("audio",g.Id,p.text){seq=p.seq,b=g.call!=0?2:p.a==1?1:p.a==3?3:0});
             break;
         case "watch":
             if(m!=null)break;
