@@ -103,6 +103,7 @@ public static partial class Quarter {
             Place("TeaStool",-21f,0,3.98f,180);
             Stage3();
             Stage4();
+            Stage5();
             // stages
             AssetDatabase.SaveAssets();
             if(!EditorSceneManager.SaveScene(s,PathName))throw new IOException(PathName);
@@ -271,5 +272,48 @@ public static partial class Quarter {
         Place("RingRoadBridge",44,0,-10.5f,0,"Architecture");
         Place("RingRoadBridge",-44,0,-10.5f,180,"Architecture");
         for(int x=-25;x<=23;x+=16)Place("PowerSpan",x,0,-15.06f);
+    }
+    static void Stage5(){
+        Begin("GardenBasin");
+        Round(0,.11f,0,1.86f,.22f,"C6AE85");
+        Round(0,.29f,0,1.68f,.18f,"397879");
+        Round(0,.4f,0,1.82f,.1f,"D8BD90");
+        Round(0,.455f,0,1.56f,.022f,"47898C");
+        Round(0,.61f,0,.28f,.35f,"CAAC7D");
+        Round(0,.83f,0,.54f,.12f,"DEBE90");
+        for(int i=0;i<24;i++){
+            float a=i*15*Mathf.Deg2Rad;
+            Box(.845f*Mathf.Sin(a),.29f,.845f*Mathf.Cos(a),.176f,.11f,.035f,i%2==0?"ECE0BE":"60ADA6","Paint",i*15);
+        }
+        Solid(0,.23f,0,1.65f,.46f,1.65f);
+        Node("Anchor_Audio",0,.9f,0);
+        Finish();
+        Place("GardenBasin",-14.85f,0,8.66f);
+        Begin("GardenLight");
+        Round(0,.4f,0,.075f,.8f,"354841");
+        Round(0,.08f,0,.19f,.16f,"36443A");
+        Round(0,.82f,0,.24f,.09f,"4C6156");
+        Round(0,.96f,0,.18f,.23f,"FBD797");
+        Round(0,1.095f,0,.27f,.06f,"354841");
+        Round(0,1.15f,0,.15f,.07f,"546A62");
+        Solid(0,.56f,0,.16f,1.12f,.16f);
+        Finish();
+        Place("GardenLight",-14.85f,0,7.4f);
+        Place("GardenLight",-16.1f,0,8.9f);
+        Begin("BaladiPlanter");
+        Round(0,.17f,0,.4f,.34f,"B05632");
+        Round(0,.32f,0,.45f,.07f,"DC8650");
+        Round(0,.36f,0,.37f,.02f,"493424");
+        for(int i=0;i<12;i++){
+            float a=i*137*Mathf.Deg2Rad;
+            float x=Mathf.Sin(a)*.14f,z=Mathf.Cos(a)*.14f;
+            Box(x,.51f,z,.087f,.4f,.047f,i%2==0?"5F8238":"7A9D45","Paint",i*137,"Cube",42);
+            Box(1.6f*x,.66f,1.6f*z,.114f,.11f,.117f,i%3==0?"ED9E3F":"C93731","Paint",i*137,"Cube",35);
+        }
+        Solid(0,.2f,0,.4f,.4f,.4f);
+        Finish();
+        Place("BaladiPlanter",-21,0,3.41f);
+        Place("BaladiPlanter",-20.9f,0,5.39f,64);
+        Place("BaladiPlanter",-4.3f,0,12.27f);
     }
 }
