@@ -62,7 +62,11 @@ public static partial class Quarter {
             var t=Node(pair.Key,0,0,0);
             t.gameObject.AddComponent<MeshFilter>().sharedMesh=mesh;
             var renderer=t.gameObject.AddComponent<MeshRenderer>();
-            renderer.sharedMaterial=Lit(pair.Key);
+            int motion=root.name switch {
+                "PowerSpan"=>2,"Pigeon"=>3,"AlleyCat"=>4,"MatchScreen"=>6,
+                "Tube" when pair.Key=="Glow"=>7,_=>pair.Key=="Lane"?5:0
+            };
+            renderer.sharedMaterial=motion==0?Lit(pair.Key):Motion(pair.Key,motion);
             if(pair.Key=="Glow" || pair.Key=="Lane" || mesh.bounds.size.magnitude<1.2f)
                 renderer.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
         }

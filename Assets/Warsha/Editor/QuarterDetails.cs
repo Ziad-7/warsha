@@ -9,7 +9,7 @@ public static partial class Quarter
         ServiceDoor();
         Lounge();
         CyberRepair();
-        // more
+        Atmosphere();
     }
 
     static void ServiceDoor(){
@@ -37,7 +37,7 @@ public static partial class Quarter
         var binder=root.AddComponent<ReferenceOverlay>();
         binder.original=original;binder.openWall=open;
         binder.canopy=AssetDatabase.LoadAssetAtPath<Material>("Assets/Generated/Canopy.mat");
-        binder.movingLeaves=Lit("Canopy");
+        binder.movingLeaves=Motion("Canopy",1);
         Wall(-.08f,1.9f,9,9.84f,3.8f,.24f);
         Wall(6.47f,1.9f,9,1.06f,3.8f,.24f);
         Wall(5.39f,3.04f,9,1.1f,1.52f,.24f);

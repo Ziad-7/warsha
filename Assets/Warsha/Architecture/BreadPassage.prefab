@@ -234,7 +234,7 @@ MonoBehaviour:
   original: {fileID: 4300000, guid: 8599772b91500db459a074e00ae4630c, type: 2}
   openWall: {fileID: 4300000, guid: db3e28074f82cc4479653c72159dddb4, type: 2}
   canopy: {fileID: 2100000, guid: cb1908bc8cdd8a24aa0da52123dfc4e4, type: 2}
-  movingLeaves: {fileID: 2100000, guid: 9dd82275ae178674a9600d45ffbc8ff5, type: 2}
+  movingLeaves: {fileID: 2100000, guid: 286686fbd359c6d45b6e6915f218abb5, type: 2}
 --- !u!65 &7657716857936763663
 BoxCollider:
   m_ObjectHideFlags: 0

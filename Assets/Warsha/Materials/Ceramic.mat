@@ -27,11 +27,16 @@ Material:
         m_Texture: {fileID: 2800000, guid: 4326760501383204c981096585be797b, type: 3}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
+    - _LaneProbes:
+        m_Texture: {fileID: 11700000, guid: bda37072c4f12a84b81e4d0024ab3dd8, type: 2}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
     - _Cull: 0
     - _Cutoff: 0.45
     - _Lit: 1
+    - _Motion: 0
     m_Colors: []
   m_BuildTextureStacks: []
   m_AllowLocking: 1
