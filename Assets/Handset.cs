@@ -14,7 +14,7 @@ using System.Collections.Generic;
 }
 public sealed class Handset {
     readonly string file=System.IO.Path.Combine(Application.persistentDataPath,"misr61.json");
-    static readonly string[] contacts={"Karim","Mariam","Youssef","El Abtal"};
+    string[] contacts={"Karim","Mariam","Youssef","El Abtal"};
     static readonly string[] invites={"Meet at the cafe","Cyber in 5?","Garden. Just us.","Save me a seat","Dominoes?"};
     static readonly string[] responses={"On my way. Get us two teas.","PC 03. Loser pays next time.","By the trees. Keep it quiet.","Table by the fan is free.","Bring your lucky tiles."};
     static readonly string[] apps={"Contacts","Messages","Missed calls","Stopwatch game","Clock"};
@@ -43,6 +43,18 @@ public sealed class Handset {
         beep=AudioClip.Create("Button",1900,1,24000,false);
         var a=new float[1900];for(int i=0;i<a.Length;i++)a[i]=.15f*Mathf.Sin(i*.23f)*Mathf.Exp(-i/420f);beep.SetData(a,0);
     }
+    public System.Action<int,string> deliver;
+    public System.Action<int> dial;
+    public bool silent;
+    public void Live(string[] labels,System.Action<int,string> send,System.Action<int> call){
+        testing=true;data=new PhoneBook();contacts=labels;deliver=send;dial=call;Go("Home");
+    }
+    public void Receive(int sender,string msg){
+        data.Add(sender,msg,clock);if(!silent)Tone();
+        if(page=="Read")index=Mathf.Min(index+1,data.mail.Count-1);
+    }
+    public void Ring(){if(!silent)Tone();}
+    public void SetDirectory(string[] people){contacts=people;}
     void Save(){
         if(testing)return;
         try{
@@ -55,7 +67,7 @@ public sealed class Handset {
     void Go(string p){page=p;row=0;running=false;note="";}
     public void Toggle(){open=!open;Go("Home");Tone();}
     public string Tick(string time){
-        clock=time;
+        clock=time;if(deliver!=null)return "";
         if(replyTo>=0 && Time.time>=replyAt){
             data.Add(replyTo,responses[choice],time);replyTo=-1;Save();Tone();return "New SMS    /    P";
         }
@@ -72,8 +84,9 @@ public sealed class Handset {
         else if(page=="Menu")Go("Home");
         else Go("Menu");
     }
-    int Count()=>page=="Menu"?5:page=="Contacts"?4:page=="Messages"?data.mail.Count:page=="Reply"?6:page=="Missed calls"?data.calls.Count:1;
+    int Count()=>page=="Menu"?5:page=="Contacts"?contacts.Length:page=="Messages"?data.mail.Count:page=="Reply"?(deliver==null?6:7):page=="Missed calls"?data.calls.Count:1;
     void Send(int i,string message){
+        if(deliver!=null){deliver(who,message);data.Add(who,message,clock,true);Go("Messages");return;}
         if(replyTo>=0){note="Sending...";expires=Time.time+2;return;}
         data.Add(who,message,clock,true);
         if(i>=0){choice=i;replyTo=who;replyAt=Time.time+4;}
@@ -83,6 +96,7 @@ public sealed class Handset {
         pressed=k;press=Time.unscaledTime+.14f;Tone();
         if(k=="End"){Toggle();return;}
         if(k=="Back"){Back();return;}
+        if(Count()==0){Back();return;}
         if(k=="Up"||k=="Down"){row=(row+(k=="Up"?Count()-1:1))%Count();return;}
         if(int.TryParse(k,out var digit)){
             if(page=="Write"){if(draft.Length<55)draft+=k;return;}
@@ -93,7 +107,7 @@ public sealed class Handset {
             case "Home":Go("Menu");break;
             case "Menu":Go(apps[row]);break;
             case "Contacts":who=row;Go("Reply");break;
-            case "Reply":if(row==5){draft="";Go("Write");}else Send(row,invites[row]);break;
+            case "Reply":if(row==6){dial(who);Toggle();}else if(row==5){draft="";Go("Write");}else Send(row,invites[row]);break;
             case "Write":if(!string.IsNullOrWhiteSpace(draft))Send(-1,draft);break;
             case "Messages":index=row;who=data.mail[row].person;data.unread=0;Save();Go("Read");break;
             case "Read":Go("Reply");break;
@@ -114,7 +128,7 @@ public sealed class Handset {
         }else{
             if(Input.GetKeyDown(KeyCode.P)){Toggle();return;}
             if(Input.GetKeyDown(KeyCode.Backspace))Key("Back");
-            for(int i=1;i<7;i++)if(Input.GetKeyDown((KeyCode)((int)KeyCode.Alpha0+i)))Key(i.ToString());
+            for(int i=1;i<=7;i++)if(Input.GetKeyDown((KeyCode)((int)KeyCode.Alpha0+i)))Key(i.ToString());
         }
         if(Input.GetKeyDown(KeyCode.Escape))Key("Back");
         if(Input.GetKeyDown(KeyCode.UpArrow))Key("Up");
@@ -149,7 +163,7 @@ public sealed class Handset {
         if(page=="Contacts")return contacts[i];
         if(page=="Messages"){var m=data.mail[i];return (m.outgoing?"To ":"From ")+contacts[m.person]+"   "+m.time;}
         if(page=="Missed calls")return data.calls[i];
-        return i==5?"Write SMS":invites[i];
+        return i==6?"Call":i==5?"Write SMS":invites[i];
     }
     public void Draw(){
         var old=GUI.matrix;float s=Mathf.Min(1.5f,Mathf.Min((Screen.height-38)/529f,Screen.width/290f));
@@ -173,6 +187,7 @@ public sealed class Handset {
             Text(28,98,208,"STOP AT 5.00",16,pixel);Text(30,137,204,(running?Time.time-elapsed:elapsed).ToString("0.00"),27,pixel);
             Text(28,174,208,"Best  "+data.best+" / 1000",15,pixel);action=running?"Stop":"Start";
         }else{
+            if(Count()==0)Body("No entries");
             int top=Mathf.Max(0,row-3);
             for(int i=top;i<Mathf.Min(Count(),top+4);i++){
                 int y=94+(i-top)*28;if(i==row)Box(31,y,202,27,pixel);
@@ -189,5 +204,3 @@ public sealed class Handset {
         GUI.matrix=old;
     }
 }
-
-

@@ -51,7 +51,7 @@ public partial class Cafe : MonoBehaviour {
         phone=new Handset(gameObject.AddComponent<AudioSource>(),testing);
         sensitivity=PlayerPrefs.GetFloat("mouse",2);zoom=PlayerPrefs.GetFloat("zoom",2.68f);view.fieldOfView=PlayerPrefs.GetFloat("fov",62);
         title=!testing&&!Application.isEditor;
-        Pause(title);
+        Pause(title);InitParty();
     }
     void Capture(bool on) {
         Cursor.lockState=on?CursorLockMode.Locked:CursorLockMode.None;
@@ -59,17 +59,19 @@ public partial class Cafe : MonoBehaviour {
     }
     void Update() {
         if(Input.GetKeyDown(KeyCode.F10))Application.Quit();
-        if(paused){if(Input.GetKeyDown(KeyCode.Escape)||Input.GetKeyDown(KeyCode.Return)){if(panel!=0)panel=0;else Pause(false);}return;}
-        Sky();MoveServer();
+        PartyTick();
+        if(paused){if(Input.GetKeyDown(KeyCode.Escape)||Input.GetKeyDown(KeyCode.Return)){if(panel!=0){if(link!=null&&!Online)Disconnect("");panel=0;}else Pause(false);}return;}
+        Sky();if(!Online)MoveServer();
         string alert=phone.Tick(Clock);
         if(alert!="")Notice(alert);
         if(domino){TableTurn();return;}
-        if(seat!=null&&!ordering&&!phone.open&&sipping<=0&&Input.GetKeyDown(KeyCode.G)){domino=true;game.Deal();reply=0;return;}
+        if(seat!=null&&!ordering&&!phone.open&&sipping<=0&&Input.GetKeyDown(KeyCode.G)){if(Online){Send("challenge");return;}domino=true;game.Deal();reply=0;return;}
         if(phone.open){phone.InputKeys();if(!phone.open)Capture(true);return;}
         if(playing==0 && !ordering && Input.GetKeyDown(KeyCode.P)){walker.Stop();phone.Toggle();Capture(false);return;}
         if(playing>0){Computer();return;}
         if(ordering){MenuInput();return;}
         if(Input.GetKeyDown(KeyCode.Escape)){Pause(true);return;}
+        Social();if(wheel)return;
         if(Input.GetMouseButtonDown(0)) Capture(true);
         if(Input.GetKeyDown(KeyCode.V)){first=!first;pitch=first?0:10;}
         zoom=Mathf.Clamp(zoom-Input.mouseScrollDelta.y*.24f,1.35f,4.7f);
@@ -101,6 +103,7 @@ public partial class Cafe : MonoBehaviour {
             if(d<best && (p.x-s.cupX)*(s.x-s.cupX)>0) {best=d;near=s;}
         }
         if(near!=null && Input.GetKeyDown(KeyCode.E)) {
+            if(Online){Send("seat",System.Array.IndexOf(seats,near));return;}
             walker.Stop();seat=near;hero.gameObject.SetActive(false);
             Pose("Seated",true);Pose("RestArm",true);
             heading=seat.r>0?48:-48;pitch=17;
@@ -112,6 +115,22 @@ public partial class Cafe : MonoBehaviour {
         t.gameObject.SetActive(show);
     }
     void Visit() {
+        if(Online){
+            if(Input.GetKeyDown(KeyCode.E)){Send("stand");return;}
+            if(Input.GetKeyDown(KeyCode.B)){Send("pay");return;}
+            if(drink==null){
+                if(Input.GetKeyDown(KeyCode.M))ordering=true;
+                if(Input.GetKeyDown(KeyCode.Alpha1))Buy(0);
+                if(Input.GetKeyDown(KeyCode.Alpha2))Buy(1);
+            }
+            if(sipping>0){
+                sipping-=Time.deltaTime;
+                if(sipping<=0){Pose("SipTea",false);Pose("SipCoffee",false);Pose("RestArm",true);}
+            }else if(drink!=null&&remaining>0&&Input.GetKeyDown(KeyCode.F)){
+                Send("sip");sipping=.85f;audioOut.PlayOneShot(sip,.8f);Pose("RestArm",false);Pose("Sip"+drink,true);
+            }
+            return;
+        }
         if(Input.GetKeyDown(KeyCode.E)) {
             foreach(var id in new[]{"Seated","Tea","Coffee","RestArm","SipTea","SipCoffee"}) Pose(id,false);
             if(bill>0)Pay();Route(false);seat=null;drink=null;serve=sipping=0;hero.gameObject.SetActive(true);return;
@@ -136,6 +155,7 @@ public partial class Cafe : MonoBehaviour {
         }
     }
     void LateUpdate() {
+        if(gestureUntil>Time.time||phone.open)Gesture(hero.Find("Ziad_upperarm_l"),hero.Find("Ziad_upperarm_r"),phone.open?9:gesture);
         Vector3 focus=seat==null?transform.position+Vector3.up*1.4f:seat.Place+Vector3.up*1.03f;
         soundscape.listener=focus;
         audioOut.volume=.65f*NeighborhoodAudio.Level(NeighborhoodAudio.Bus.Effects);
@@ -152,7 +172,7 @@ public partial class Cafe : MonoBehaviour {
     }
     void OnGUI() {
         if(paused){Options();return;}
-        if(domino){TableDraw();return;}
+        PartyHUD();if(domino){TableDraw();return;}
         if(phone.open){phone.Draw();return;}
         if(playing>0){CRT();return;}
         if(ordering){DrawMenu();return;}
@@ -166,8 +186,3 @@ public partial class Cafe : MonoBehaviour {
         Label(rect.x,rect.y,rect.width,rect.height,hint,14,paper,true);
     }
 }
-
-
-
-
-

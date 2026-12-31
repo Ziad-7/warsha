@@ -26,6 +26,7 @@ public partial class Cafe {
     string toast;
     void Notice(string msg){toast=msg;toastUntil=Time.time+3;}
     void Buy(int i){
+        if(Online){ordering=false;Send("buy",i);return;}
         item=i;drink=i==1||i==3||i==4?"Coffee":"Tea";
         remaining=3;serve=1;ordering=false;
         Route(true);
@@ -58,4 +59,3 @@ public partial class Cafe {
         GUI.matrix=old;
     }
 }
-

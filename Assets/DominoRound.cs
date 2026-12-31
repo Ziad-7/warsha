@@ -49,8 +49,8 @@ public partial class Cafe {
     bool domino;float reply;
     AudioClip tile;
     void TableTurn(){
-        if(Input.GetKeyDown(KeyCode.E)||Input.GetKeyDown(KeyCode.Escape)){domino=false;return;}
-        if(game.done){if(Input.GetKeyDown(KeyCode.R))game.Deal();return;}
+        if(Input.GetKeyDown(KeyCode.E)||Input.GetKeyDown(KeyCode.Escape)){if(Online)Send("quitgame");domino=false;return;}
+        if(game.done){if(Input.GetKeyDown(KeyCode.R)){if(Online)Send("rematch");else game.Deal();}return;}
         if(reply>0){
             if(Time.time>=reply){
                 game.Move(game.Find(game.rival),false,false);reply=0;audioOut.PlayOneShot(tile);
@@ -60,6 +60,7 @@ public partial class Cafe {
         if(Input.GetKeyDown(KeyCode.RightArrow))game.selected=(game.selected+1)%game.hand.Count;
         if(Input.GetKeyDown(KeyCode.Tab))game.left=!game.left;
         bool pass=Input.GetKeyDown(KeyCode.Space);
+        if(Online){if(turn==me&&(pass||Input.GetKeyDown(KeyCode.Return)))Send("play",pass?-1:game.selected,null,game.left?1:0);return;}
         if((pass||Input.GetKeyDown(KeyCode.Return)) && game.Move(pass?-1:game.selected,game.left,true)){
             audioOut.PlayOneShot(tile);if(!game.done)reply=Time.time+.8f;
         }
@@ -78,7 +79,7 @@ public partial class Cafe {
     void TableDraw(){
         var old=GUI.matrix;GUI.matrix=Canvas(650,410);
         RectFill(0,0,650,410,new Color32(99,56,32,255));RectFill(9,9,632,392,ink);
-        Label(28,20,610,32,"DOMINOES    /    "+game.wins+" : "+game.losses+"                      Karim   •   "+game.rival.Count+" tiles",19,brass);
+        Label(28,20,610,32,"DOMINOES    /    "+game.wins+" : "+game.losses+"                "+(Online?NameOf(opponent):"Karim")+"   •   "+game.rival.Count+" tiles",19,brass);
         for(int i=0;i<game.chain.Count;i++){
             int t=game.chain[i];bool back=i>=7;
             Bone(87+(back?13-i:i)*68,89+(back?44:0),back?t%10*10+t/10:t,paper);

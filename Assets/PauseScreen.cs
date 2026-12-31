@@ -3,7 +3,7 @@ public partial class Cafe {
     bool paused,title;
     int panel;
     void Pause(bool on){
-        paused=on;Capture(!on);Time.timeScale=on?0:1;panel=0;
+        paused=on;Capture(!on);Time.timeScale=on&&!Online?0:1;panel=0;
         if(!on){
             title=false;
             PlayerPrefs.SetFloat("mouse",sensitivity);PlayerPrefs.SetFloat("fov",view.fieldOfView);
@@ -20,15 +20,16 @@ public partial class Cafe {
             RectFill(33,y,524,43,hover?brass:ink);Label(49,y,500,43,name,17,hover?ink:paper);
             return GUI.Button(new Rect(33,y,524,43),"",GUIStyle.none);
         }
+        if(panel==4){PartyPanel();GUI.matrix=old;return;}
         if(panel==0){
             Label(30,58,520,78,"WARSHA",53,paper);
-            if(Button(0,title?"Enter the cafe":"Resume"))Pause(false);
+            if(Button(0,title?"Single player":"Resume"))Pause(false);
             if(Button(1,"Sound & camera"))panel=1;
             if(Button(2,"Controls"))panel=2;
             if(Button(3,Screen.fullScreen?"Windowed":"Fullscreen"))Screen.fullScreen=!Screen.fullScreen;
             if(Button(4,"Credits"))panel=3;
             if(Button(5,"Exit to desktop"))Application.Quit();
-            Label(35,473,500,25,"AL HARAM     /     SUMMER 2006",14,brass);
+            if(Button(6,Online?"Room & voice":"Multiplayer   /   Host or join"))panel=4;
         }else{
             if(panel==1){
                 float Slider(int i,string label,float value,float lo=0,float hi=1){
@@ -64,5 +65,3 @@ public partial class Cafe {
         GUI.matrix=old;
     }
 }
-
-

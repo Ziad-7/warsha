@@ -1,0 +1,67 @@
+using System.Collections;
+using UnityEngine;
+public partial class Cafe {
+    IEnumerator PartyCheck(){
+        bool leader=System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"-leader")>=0;
+        string role=leader?"Host":"Client";
+        void Check(bool value,string what){
+            Debug.Log(role+" TEST "+what+" "+value);
+            if(!value)Application.Quit(3);
+        }
+        float limit=Time.realtimeSinceStartup+65;
+        IEnumerator Until(System.Func<bool> ok,string label){
+            while(!ok()&&Time.realtimeSinceStartup<limit)yield return null;
+            Check(ok(),label);
+        }
+        IEnumerator Delay(float sec){yield return new WaitForSecondsRealtime(sec);}
+        void At(int seatIndex){
+            controller.enabled=false;transform.position=seats[seatIndex].Place+Vector3.back*.7f;controller.enabled=true;
+        }
+        yield return Delay(.7f);
+        code="TESTONLY";skin=leader?0:6;
+        if(!leader){
+            code="NO";Connect(false,true);yield return Until(()=>link==null,"wrong code rejected");code="TESTONLY";
+        }
+        Connect(leader,true);
+        yield return Until(()=>Online&&others.Count==1,"joined");
+        var other=contacts[0];
+        yield return Delay(.7f);
+        ScreenCapture.CaptureScreenshot(role+"Room.png");
+        At(5);yield return Delay(.6f);
+        if(leader)Send("seat",5);
+        yield return Until(()=>leader?seat==seats[5]:others[other].chair==5,"seat claimed");
+        if(!leader){
+            Send("seat",5);yield return Delay(.4f);
+            Check(seat==null,"conflict");
+            At(4);yield return Delay(.6f);Send("seat",4);
+            Send("sms",other,"test");
+        }
+        yield return Until(()=>seat!=null&&others[other].chair>=0,"both seated");
+        if(leader){
+            yield return Until(()=>phone.data.mail.Count>0,"sms");
+            Send("dial",other);
+        }else{
+            yield return Until(()=>ring==other,"incoming");Send("answer",other);
+        }
+        yield return Until(()=>call==other,"call accepted");
+        Send("voice",0,System.Convert.ToBase64String(new byte[960]));
+        yield return Until(()=>others[other].speaker.speaking>Time.unscaledTime,"voice path");
+        if(leader){Send("hang");Send("buy",0,null,other);}
+        yield return Until(()=>leader?bill==1:remaining==3,"drink for friend");
+        yield return Delay(.6f);
+        ScreenCapture.CaptureScreenshot(role+"Table.png");
+        if(leader)Send("challenge");
+        else{yield return Until(()=>offer==other,"invite");Send("accept",other);}
+        yield return Until(()=>domino,"deal");Check(game.hand.Count==7&&game.rival.TrueForAll(t=>t==0),"private view");
+        yield return Delay(.5f);ScreenCapture.CaptureScreenshot(role+"Tiles.png");
+        while(!game.done&&Time.realtimeSinceStartup<limit){
+            if(turn==me){int i=game.Find(game.hand);Send("play",i);turn=-1;}
+            yield return null;
+        }
+        Check(game.done,"round complete");Send("rematch");
+        yield return Until(()=>!game.done,"rematch");
+        if(!leader){yield return Delay(.7f);Disconnect("");}
+        else yield return Until(()=>others.Count==0,"disconnect");
+        Debug.Log(role+" SESSION PASS");Application.Quit(0);
+    }
+}
