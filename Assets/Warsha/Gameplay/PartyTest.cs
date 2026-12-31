@@ -19,7 +19,7 @@ public partial class Cafe {
         }
         yield return Delay(.7f);
         panel=4;skin=leader?0:6;
-        cast.Apply(hero,skin);
+        Outfit(skin);
         yield return Delay(.4f);ScreenCapture.CaptureScreenshot(role+"Picker.png");yield return Delay(.4f);
         code="TESTONLY";
         if(!leader){

@@ -28,6 +28,10 @@ public partial class Cafe {
     bool Online=>link!=null && me>0;
     bool spectating;
     Vector3 spawn;
+    void Outfit(int selected){
+        skin=selected;cast.Apply(hero,skin);cast.Apply(world.Find("Seated"),skin,true);
+        foreach(string part in new[]{"RestArm","SipTea","SipCoffee"})cast.Dress(world.Find(part),skin);
+    }
     void InitParty(){
         spawn=transform.position;offline=phone;
         cast=new TeamCast(hero,world.Find("Seated"));
@@ -104,7 +108,7 @@ public partial class Cafe {
             phone=new Handset(handsetSource,true);
             phone.Live(new string[0],(i,msg)=>Send("sms",contacts[i],msg),i=>Send("dial",contacts[i]));
             controller.enabled=false;transform.position=p.pos;follow=p.pos+Vector3.up*1.4f;controller.enabled=true;
-            cast.Apply(hero,skin);cast.Apply(world.Find("Seated"),skin,true);Pause(false);break;
+            Outfit(skin);Pause(false);break;
         case "pose":if(p.id==me)SelfPose(p);else GuestPose(p);break;
         case "gone":
             if(others.TryGetValue(p.a,out var a)){a.Dispose();others.Remove(p.a);RefreshPeople();}
@@ -165,7 +169,7 @@ public partial class Cafe {
             a.body.position=p.pos;
             a.renderers=a.body.GetComponentsInChildren<Renderer>(true);
             a.limbs=new[]{a.body.Find("Ziad_thigh_l"),a.body.Find("Ziad_thigh_r"),a.body.Find("Ziad_upperarm_l"),a.body.Find("Ziad_upperarm_r")};
-            cast.Apply(a.body,p.a);cast.Apply(a.seated,p.a,true);
+            cast.Apply(a.body,p.a);cast.Apply(a.seated,p.a,true);cast.Dress(a.arm,p.a);
             a.speaker=a.body.gameObject.AddComponent<VoicePlayer>();a.speaker.gain=voiceLevel;others.Add(p.id,a);RefreshPeople();
         }
         a.destination=p.pos;a.yaw=p.yaw;a.chair=p.b;int.TryParse(p.text,out a.gesture);

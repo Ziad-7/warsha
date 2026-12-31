@@ -52,6 +52,9 @@ public partial class Cafe : MonoBehaviour {
         sensitivity=PlayerPrefs.GetFloat("mouse",2);zoom=PlayerPrefs.GetFloat("zoom",2.68f);view.fieldOfView=PlayerPrefs.GetFloat("fov",62);
         title=!testing&&!Application.isEditor;
         Pause(title);InitParty();
+        if(System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"-castReview")>=0){
+            StartCoroutine(ReviewCast());enabled=false;
+        }
     }
     void Capture(bool on) {
         Cursor.lockState=on?CursorLockMode.Locked:CursorLockMode.None;

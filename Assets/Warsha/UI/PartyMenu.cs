@@ -22,7 +22,7 @@ public partial class Cafe {
             Label(30,60,540,46,"FRIENDS    /    PRIVATE LAN",25,paper);
             Label(35,116,150,25,"Character",16,brass);
             if(GUI.Button(new Rect(195,110,350,36),TeamCast.Names[skin]+"   >")){
-                skin=(skin+1)%7;cast.Apply(hero,skin);cast.Apply(world.Find("Seated"),skin,true);
+                Outfit((skin+1)%TeamCast.Names.Length);
             }
             Label(35,169,150,30,"Host IPv4",16,paper);
             address=GUI.TextField(new Rect(195,169,350,32),address,15);
