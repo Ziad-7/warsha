@@ -1,6 +1,7 @@
 using UnityEditor;
 using UnityEditor.Build.Reporting;
 public static class ArtProof {
+    public static void Dress(){Quarter.DressSaved();Build();}
     [MenuItem("Warsha/Art review/Build Phase 4A")]
     public static void Build(){
         var scenes=EditorBuildSettingsScene.GetActiveSceneList(EditorBuildSettings.scenes);

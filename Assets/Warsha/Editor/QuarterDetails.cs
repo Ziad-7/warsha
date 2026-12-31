@@ -11,6 +11,7 @@ public static partial class Quarter
         CyberRepair();
         WestLane();
         Atmosphere();
+        July();
     }
 
     static void ServiceDoor(){

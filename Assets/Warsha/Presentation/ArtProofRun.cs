@@ -37,6 +37,8 @@ public partial class Cafe {
             string key=night==0?"Day":"Evening";
             Shot(key+"Entrance",new(.32f,1.6f,-7),new(1,1.6f,3));
             Shot(key+"Table",new(-1.42f,1.46f,3.93f),new(-1.04f,1.04f,2.4f));
+            Shot(key+"StreetTea",new(3.62f,1.34f,2.88f),new(3.88f,1.04f,1.85f));
+            Shot(key+"Workshop",new(-29.82f,1.51f,13.64f),new(-29.88f,1.21f,10));
             Shot(key+"Cyber",new(11,1.55f,.7f),new(11,1.32f,6));
             Shot(key+"Bakery",new(5.25f,1.58f,6.05f),new(5.38f,1.36f,10));
             Shot(key+"Market",new(8,1.7f,15.7f),new(10,1.5f,11));
