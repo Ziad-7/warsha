@@ -49,6 +49,7 @@ SubShader {
             return o;
         }
         half4 frag(Output i):SV_Target{
+            if(_Motion==1 && i.p.x>15 && i.p.z>8.95 && i.p.z<11 && i.p.y<9) discard;
             half4 paint=SAMPLE_TEXTURE2D(_BaseMap,sampler_BaseMap,i.uv);
             clip(paint.a-.44);
             Light sun=GetMainLight(TransformWorldToShadowCoord(i.p));
@@ -85,9 +86,9 @@ SubShader {
                 float2 ball=float2(.34*sin(_Time.y*1.13),.2*sin(_Time.y*2.87));
                 half3 pitch=half3(.06,.31+.06*step(.5,frac(q.x*8)),.07);
                 pitch+=.48*step(min(abs(q.x),abs(length(q*float2(1,.83))-.148)),.007);
-                for(int j=0;j<8;j++){
-                    float2 p0=float2((j%4-1.5)*.19+.075*sin(_Time.y*1.6+j), (j/4-.5)*.39+.105*cos(_Time.y*2+j));
-                    pitch=lerp(pitch,j%2==0?half3(.92,.17,.08):half3(.94,.93,.8),step(length(q-p0),.032));
+                [unroll] for(uint j=0u;j<8u;j++){
+                    float2 p0=float2(((j&3u)-1.5)*.19+.075*sin(_Time.y*1.6+j), ((j>>2u)-.5)*.39+.105*cos(_Time.y*2+j));
+                    pitch=lerp(pitch,(j&1u)==0u?half3(.92,.17,.08):half3(.94,.93,.8),step(length(q-p0),.032));
                 }
                 color=lerp(pitch,1,step(length(q-ball),.023))*(.90+.09*sin(q.y*169+_Time.y*9));
             }

@@ -31,7 +31,7 @@ public static partial class Quarter
             foreach(var mr in go.GetComponentsInChildren<MeshRenderer>()){
                 if(mr.sharedMaterial.name=="Air")continue;
                 if(stationary && go.name!="PowerSpan" && go.name!="CyberStation"){
-                    GameObjectUtility.SetStaticEditorFlags(mr.gameObject,StaticEditorFlags.BatchingStatic | StaticEditorFlags.OccludeeStatic);
+                    GameObjectUtility.SetStaticEditorFlags(mr.gameObject,StaticEditorFlags.BatchingStatic);
                     PrefabUtility.RecordPrefabInstancePropertyModifications(mr.gameObject);
                 }
             }
@@ -91,7 +91,7 @@ public static partial class Quarter
         var data=new Color32[w*h*d];
         var lamps=new Vector3[]{new(5,2.7f,11),new(10,2.7f,11),new(14.45f,2.7f,11),
             new(-1.5f,2.52f,11.25f),new(-16.1f,1.2f,8.9f),new(-14.85f,1.2f,7.4f),
-            new(17.5f,13.75f,3.9f),new(29.7f,7,11),new(1,3.35f,6.15f),new(11,3.37f,4)};
+            new(17.5f,13.75f,3.9f),new(29.7f,7,11),new(1,3.35f,6.15f),new(-25.75f,2.84f,11.3f),new(-29.9f,2.7f,11.45f),new(11,3.37f,4)};
         var sky=new Vector3[]{Vector3.up,new(1,1,0),new(-1,1,0),new(0,1,1),new(0,1,-1)};
         for(int z=0;z<d;z++)for(int y=0;y<h;y++)for(int x=0;x<w;x++){
             var p=new Vector3(x-31.5f,y+.5f,z-17.5f);

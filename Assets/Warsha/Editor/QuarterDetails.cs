@@ -9,6 +9,7 @@ public static partial class Quarter
         ServiceDoor();
         Lounge();
         CyberRepair();
+        WestLane();
         Atmosphere();
     }
 
