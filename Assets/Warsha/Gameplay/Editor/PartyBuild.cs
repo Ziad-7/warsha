@@ -13,12 +13,12 @@ public static class PartyBuild{
             var original=AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Warsha/Characters/PlayerVisual.prefab");
             EditorSceneManager.SaveScene(s,scene);
             var originalScene=EditorSceneManager.OpenScene("Assets/Ahwa2006.unity");
-            var player=Object.FindFirstObjectByType<Cafe>();
+            var player=Object.FindAnyObjectByType<Cafe>();
             if(!original)PrefabUtility.SaveAsPrefabAsset(player.hero.gameObject,"Assets/Warsha/Characters/PlayerVisual.prefab");
             a=null;
             Vector3 pos=player.transform.position;
             EditorSceneManager.OpenScene(scene);
-            Object.FindFirstObjectByType<CafeAnchor>().transform.position=pos;
+            Object.FindAnyObjectByType<CafeAnchor>().transform.position=pos;
             EditorSceneManager.SaveScene(UnityEngine.SceneManagement.SceneManager.GetActiveScene());
         }
         var r=BuildPipeline.BuildPlayer(new[]{"Assets/Ahwa2006.unity",scene},"BuildPhase3/Warsha.exe",BuildTarget.StandaloneWindows64,BuildOptions.None);

@@ -11,6 +11,7 @@ public sealed class CafeServer : IDisposable {
         public bool incoming;public int chair=-1,order=-1,sips,bill,call,ring,challenge;
         public float ringAt,readyAt,window;
         public int messages;
+        public Match watch;
         public int payer;public int Id=>link.id;
         public void Send(Packet p)=>link.Send(p);
     }
@@ -52,7 +53,7 @@ public sealed class CafeServer : IDisposable {
             if(g.Id==0)continue;
             if(g.ring!=0&&now-g.ringAt>23)Hang(g);
             if(g.readyAt>0&&now>=g.readyAt){g.readyAt=0;g.sips=3;var payer=Find(g.payer);(payer??g).bill+=prices[g.order];}
-            g.Send(new Packet("bill",g.bill));g.pose.id=g.Id;g.pose.b=g.chair;g.pose.c=g.sips;g.pose.d=g.order;
+            g.Send(new Packet("bill",g.bill){yaw=hour});g.pose.id=g.Id;g.pose.b=g.chair;g.pose.c=g.sips;g.pose.d=g.order;
             Broadcast(g.pose);
             if(g==guests[0])Broadcast(new Packet("alive"));
         }
@@ -71,6 +72,7 @@ public sealed class CafeServer : IDisposable {
     }
     void End(Guest g){
         var m=matches.Find(x=>x.Includes(g));if(m==null)return;
+        foreach(var spectator in guests)if(spectator.watch==m){spectator.watch=null;spectator.Send(new Packet("finish"));}
         matches.Remove(m);m.one.Send(new Packet("finish"));m.two.Send(new Packet("finish"));
     }
     void LeaveTable(Guest g){
@@ -83,7 +85,10 @@ public sealed class CafeServer : IDisposable {
         foreach(var g in guests){
             if(g.Id==0)continue;
             bool a=g==m.one;bool watching=!m.Includes(g);
-            if(watching)continue;
+            if(watching){
+                if(g.watch==m)g.Send(new Packet("watching",m.one.Id,"Watching   #"+m.one.Id+" / #"+m.two.Id+"    •    "+(game.done?"Round over":"Turn #"+m.turn.Id)){chain=game.chain.ToArray(),b=game.rival.Count,c=game.wins,d=game.losses});
+                continue;
+            }
             var other=a?m.two:m.one;
             g.Send(new Packet("board",other.Id,game.done?(game.message=="Draw"?"Draw":(game.message=="You win")==a?"You win":"You lose"):
                 (m.turn==g?"Your turn":"Waiting for opponent")){
@@ -98,7 +103,7 @@ public sealed class CafeServer : IDisposable {
         if(g.Id==0){
             if(p.op!="join"||p.text!=code||p.a<0||p.a>=7||guests.FindAll(x=>x.Id!=0).Count>=12){g.link.Dispose();return;}
             g.link.id=++serial;
-            g.pose=new Packet("pose",p.a){pos=spawn};
+            g.pose=new Packet("pose",p.a){pos=spawn+Vector3.right*((g.Id-601)%4)*.65f};
             g.Send(new Packet("hello",g.Id){pos=spawn+Vector3.right*((g.Id-601)%4)*.65f});
             return;
         }
@@ -137,10 +142,14 @@ public sealed class CafeServer : IDisposable {
             }break;
         case "hang":Hang(g);break;
         case "voice":
-            if(p.text==null||p.text.Length!=1280||g.ring!=0)break;
+            if(p.b!=g.call||p.text==null||p.text.Length!=1280||g.ring!=0)break;
             foreach(var peer in guests)if(peer.Id!=0&&peer!=g&&(g.call!=0?peer.Id==g.call:peer.call==0&&
                 Vector3.Distance(Place(g),Place(peer))<(p.a==1?3:14)))peer.Send(new Packet("audio",g.Id,p.text){b=g.call!=0?2:p.a==1?1:0});
             break;
+        case "watch":
+            if(m!=null)break;
+            g.watch=matches.Find(x=>Vector3.Distance(Place(g),Place(x.one))<5);
+            if(g.watch!=null)State(g.watch);else Message(g,"No match within 5 metres");break;
         case "challenge":
             var foe=guests.Find(x=>Same(g,x)&&!matches.Exists(r=>r.Includes(x)));
             if(m!=null||foe==null){Message(g,"A second player must sit at this table");break;}
@@ -157,8 +166,8 @@ public sealed class CafeServer : IDisposable {
             if(m==null||!m.game.done)break;
             m.again.Add(g.Id);Message(g,"Rematch requested");
             if(m.again.Count==2){m.again.Clear();m.game.Deal();State(m);}break;
-        case "quitgame":End(g);break;
+        case "quitgame":g.watch=null;g.Send(new Packet("finish"));End(g);break;
         }
     }
-    public Vector3 spawn;
+    public float hour;public Vector3 spawn;
 }

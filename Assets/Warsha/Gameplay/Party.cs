@@ -9,13 +9,14 @@ public partial class Cafe {
         public int skin,chair=-1,gesture;
         public Vector3 destination;
         public float yaw,phase;
+        public Renderer[] renderers;
         public Transform[] limbs;
         public VoicePlayer speaker;
         public void Dispose(){foreach(var t in new[]{body,seated,arm,tea,coffee})if(t)Object.Destroy(t.gameObject);}
     }
     readonly Dictionary<int,Avatar> others=new Dictionary<int,Avatar>();
     readonly List<int> contacts=new List<int>();
-    readonly string[] labels=new string[128];
+    AudioSource handsetSource;
     TeamCast cast;
     Handset offline;
     RoomWire link;
@@ -59,7 +60,7 @@ public partial class Cafe {
     void Disconnect(string reason){
         link?.Dispose();link=null;host?.Dispose();host=null;
         foreach(var a in others.Values)a.Dispose();others.Clear();contacts.Clear();
-        StopMic();me=ring=call=dialing=opponent=turn=offer=0;
+        spectating=false;StopMic();me=ring=call=dialing=opponent=turn=offer=0;
         status=reason;
         if(offline!=null)phone=offline;
         if(reason.Length>0){
@@ -70,7 +71,7 @@ public partial class Cafe {
     void Send(string op,int a=0,string text=null,int b=0){link?.Send(new Packet(op,a,text){b=b});}
     void PartyTick(){
         if(link==null)return;
-        host?.Pump();
+        if(host!=null){host.hour=hour;host.Pump();}
         link.Poll(ReceiveParty);
         if(link.closed){Disconnect("Disconnected. Check address, room code and host.");return;}
         if(!Online)return;
@@ -89,6 +90,7 @@ public partial class Cafe {
         if(Input.GetKeyDown(KeyCode.N)){
             if(ring+dialing+call!=0)Send("hang");else {Send("decline");offer=0;}
         }
+        if(!domino&&!ordering&&Input.GetKeyDown(KeyCode.O))Send("watch");
         if(Input.GetKeyDown(KeyCode.H)&&others.Count>0){
             var pair=others.FirstOrDefault(x=>x.Value.chair>=0&&seat!=null&&(seats[x.Value.chair].Cup-seat.Cup).sqrMagnitude<.9f);
             if(pair.Key!=0)Send("buy",0,null,pair.Key);
@@ -97,7 +99,9 @@ public partial class Cafe {
     void ReceiveParty(Packet p){
         switch(p.op){
         case "hello":
-            me=p.a;status="";contacts.Clear();phone=new Handset(gameObject.AddComponent<AudioSource>(),true);
+            Sit(-1);waypoints.Clear();server.position=counter;domino=ordering=false;playing=0;
+            me=p.a;status="";contacts.Clear();if(!handsetSource)handsetSource=gameObject.AddComponent<AudioSource>();
+            phone=new Handset(handsetSource,true);
             phone.Live(new string[0],(i,msg)=>Send("sms",contacts[i],msg),i=>Send("dial",contacts[i]));
             controller.enabled=false;transform.position=p.pos;follow=p.pos+Vector3.up*1.4f;controller.enabled=true;
             cast.Apply(hero,skin);cast.Apply(world.Find("Seated"),skin,true);Pause(false);break;
@@ -107,20 +111,22 @@ public partial class Cafe {
             if(offer==p.a)offer=0;
             Notice("Player left");break;
         case "note":Notice(p.text);break;
-        case "bill":bill=p.a;break;
+        case "bill":bill=p.a;if(host==null)hour=p.yaw;break;
         case "sms":
             int i=contacts.IndexOf(p.a);if(i>=0){phone.Receive(i,p.text);Notice("New SMS   /   P");}break;
         case "offer":offer=p.a;break;
-        case "board":
+        case "watching":spectating=true;domino=true;game.hand.Clear();game.chain=new List<int>(p.chain);game.message=p.text;game.wins=p.c;game.losses=p.d;game.done=false;reply=0;break;
+        case "board":spectating=false;
             domino=true;opponent=p.a;turn=p.id;offer=0;game.hand=new List<int>(p.tiles);game.chain=new List<int>(p.chain);
             game.rival=new List<int>(new int[p.b]);game.message=p.text;game.wins=p.c;game.losses=p.d;game.done=p.yaw>0;
             game.selected=0;reply=0;audioOut.PlayOneShot(tile);break;
-        case "finish":domino=false;opponent=0;break;
+        case "finish":spectating=false;domino=false;opponent=0;break;
         case "ring":ring=p.a;break;
         case "dialing":dialing=p.a;break;
         case "call":ring=dialing=0;call=p.a;phone.data.calls.Insert(0,NameOf(call)+"   "+Clock);break;
         case "end":
             if(ring!=0)phone.data.calls.Insert(0,NameOf(ring)+"   "+Clock);
+            if(call!=0)StopMic();
             ring=dialing=call=0;break;
         case "audio":if(others.TryGetValue(p.a,out var guest))guest.speaker.Play(p.text,p.b);break;
         }
@@ -157,13 +163,14 @@ public partial class Cafe {
             Transform Copy(Transform t){var clone=Instantiate(t);clone.gameObject.SetActive(true);return clone;}
             a=new Avatar{skin=p.a,body=Copy(hero),seated=Copy(world.Find("Seated")),arm=Copy(world.Find("RestArm")),tea=Copy(world.Find("Tea")),coffee=Copy(world.Find("Coffee"))};
             a.body.position=p.pos;
+            a.renderers=a.body.GetComponentsInChildren<Renderer>(true);
             a.limbs=new[]{a.body.Find("Ziad_thigh_l"),a.body.Find("Ziad_thigh_r"),a.body.Find("Ziad_upperarm_l"),a.body.Find("Ziad_upperarm_r")};
             cast.Apply(a.body,p.a);cast.Apply(a.seated,p.a,true);
-            a.speaker=a.body.gameObject.AddComponent<VoicePlayer>();others.Add(p.id,a);RefreshPeople();
+            a.speaker=a.body.gameObject.AddComponent<VoicePlayer>();a.speaker.gain=voiceLevel;others.Add(p.id,a);RefreshPeople();
         }
         a.destination=p.pos;a.yaw=p.yaw;a.chair=p.b;int.TryParse(p.text,out a.gesture);
         bool sitting=p.b>=0;
-        foreach(var rend in a.body.GetComponentsInChildren<Renderer>())rend.enabled=!sitting;
+        foreach(var rend in a.renderers)rend.enabled=!sitting;
         a.seated.gameObject.SetActive(sitting);a.arm.gameObject.SetActive(sitting);
         a.tea.gameObject.SetActive(sitting&&p.c>0&&Beverage(p.d)=="Tea");
         a.coffee.gameObject.SetActive(sitting&&p.c>0&&Beverage(p.d)=="Coffee");

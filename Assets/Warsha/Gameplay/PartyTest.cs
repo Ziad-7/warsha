@@ -18,7 +18,10 @@ public partial class Cafe {
             controller.enabled=false;transform.position=seats[seatIndex].Place+Vector3.back*.7f;controller.enabled=true;
         }
         yield return Delay(.7f);
-        code="TESTONLY";skin=leader?0:6;
+        panel=4;skin=leader?0:6;
+        cast.Apply(hero,skin);
+        yield return Delay(.4f);ScreenCapture.CaptureScreenshot(role+"Picker.png");yield return Delay(.4f);
+        code="TESTONLY";
         if(!leader){
             code="NO";Connect(false,true);yield return Until(()=>link==null,"wrong code rejected");code="TESTONLY";
         }
@@ -44,7 +47,7 @@ public partial class Cafe {
             yield return Until(()=>ring==other,"incoming");Send("answer",other);
         }
         yield return Until(()=>call==other,"call accepted");
-        Send("voice",0,System.Convert.ToBase64String(new byte[960]));
+        Send("voice",0,System.Convert.ToBase64String(new byte[960]),call);
         yield return Until(()=>others[other].speaker.speaking>Time.unscaledTime,"voice path");
         if(leader){Send("hang");Send("buy",0,null,other);}
         yield return Until(()=>leader?bill==1:remaining==3,"drink for friend");

@@ -15,3 +15,8 @@ Use a managed TCP host on a trusted LAN or private VPN for the first playable. N
 For internet play use Unity Multiplayer Services sessions with Relay for connectivity and Lobby for discovery. Netcode for GameObjects fits the existing GameObjects but requires an ownership and prefab migration. Mirror and FishNet also offer replication and transport options but still need a hosting/relay plan. Vivox is a candidate for spatial channels with managed voice instead of custom PCM. Cloud configuration and authentication are outside the local test.
 References: https://docs.unity.com/en-us/mps-sdk • https://docs-multiplayer.unity3d.com/netcode/current/about/ • https://mirror-networking.gitbook.io/docs/ • https://fish-networking.gitbook.io/docs/ • https://docs.unity.com/ugs/en-us/manual/vivox-unity/manual/Unity/Unity
 
+
+## Verification
+Two Windows players on loopback tested entry, wrong-code rejection, exclusive seats, targeted SMS, a call handshake, silent PCM routing, a gifted drink, full domino round, rematch and client disconnect. Both session logs passed twice. The offline smoke run passed at 1280x720 with 59.61 FPS over the initial 5-second view at a 60 FPS cap. No sustained network performance claim. Unity Play Mode loaded Ahwa2006 and Gameplay together. The base scene was unchanged.
+
+Read MULTIPLAYER.md for the private test and outstanding work. Run python Tools/package_party.py after the build to create the ZIP. Keep the portrait files and ZIP local until sharing is agreed.

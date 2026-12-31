@@ -50,6 +50,7 @@ public partial class Cafe {
     AudioClip tile;
     void TableTurn(){
         if(Input.GetKeyDown(KeyCode.E)||Input.GetKeyDown(KeyCode.Escape)){if(Online)Send("quitgame");domino=false;return;}
+        if(spectating)return;
         if(game.done){if(Input.GetKeyDown(KeyCode.R)){if(Online)Send("rematch");else game.Deal();}return;}
         if(reply>0){
             if(Time.time>=reply){
@@ -79,7 +80,7 @@ public partial class Cafe {
     void TableDraw(){
         var old=GUI.matrix;GUI.matrix=Canvas(650,410);
         RectFill(0,0,650,410,new Color32(99,56,32,255));RectFill(9,9,632,392,ink);
-        Label(28,20,610,32,"DOMINOES    /    "+game.wins+" : "+game.losses+"                "+(Online?NameOf(opponent):"Karim")+"   •   "+game.rival.Count+" tiles",19,brass);
+        Label(28,20,610,32,spectating?"DOMINOES   /   SPECTATOR":"DOMINOES    /    "+game.wins+" : "+game.losses+"                "+(Online?NameOf(opponent):"Karim")+"   •   "+game.rival.Count+" tiles",19,brass);
         for(int i=0;i<game.chain.Count;i++){
             int t=game.chain[i];bool back=i>=7;
             Bone(87+(back?13-i:i)*68,89+(back?44:0),back?t%10*10+t/10:t,paper);
@@ -89,7 +90,7 @@ public partial class Cafe {
             int t=game.hand[i];bool selected=game.selected==i;
             Bone(87+i*68,260-(selected?11:0),t,selected?brass:(game.Can(t,true)||game.Can(t,false)?paper:Color.gray));
         }
-        Label(0,309,650,32,game.done?"R    Rematch":"Left / Right   Choose       Tab   End: "+(game.left?"left":"right")+"       Enter   Play",15,paper,true);
+        Label(0,309,650,32,spectating?"E   Stop watching":game.done?"R    Rematch":"Left / Right   Choose       Tab   End: "+(game.left?"left":"right")+"       Enter   Play",15,paper,true);
         Label(0,351,650,27,"Space   Pass         E   Leave game",15,paper,true);GUI.matrix=old;
     }
 }

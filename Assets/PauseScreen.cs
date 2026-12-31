@@ -5,6 +5,7 @@ public partial class Cafe {
     void Pause(bool on){
         paused=on;Capture(!on);Time.timeScale=on&&!Online?0:1;panel=0;
         if(!on){
+            if(title)hero.rotation=Quaternion.Euler(0,180,0);
             title=false;
             PlayerPrefs.SetFloat("mouse",sensitivity);PlayerPrefs.SetFloat("fov",view.fieldOfView);
             PlayerPrefs.SetFloat("zoom",zoom);PlayerPrefs.SetFloat("master",AudioListener.volume);PlayerPrefs.Save();
@@ -12,6 +13,10 @@ public partial class Cafe {
     }
     void Options(){
         var old=GUI.matrix;GUI.matrix=Canvas(590,522);
+        if(panel==4&&!Online&&seat==null){
+            float sc=Mathf.Min((Screen.width*.63f)/590,(Screen.height-10f)/522);
+            GUI.matrix=Matrix4x4.TRS(new Vector3(Screen.width-sc*590-8,(Screen.height-sc*522)*.5f),Quaternion.identity,Vector3.one*sc);
+        }
         RectFill(0,0,590,522,new Color32(13,33,34,248));RectFill(0,0,590,5,brass);
         Label(35,24,520,28,"GIZA      /      THU  06.07.06                                       "+Clock,15,brass);
         bool Button(int i,string name){

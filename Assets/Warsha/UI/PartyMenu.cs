@@ -1,7 +1,7 @@
 using UnityEngine;
 public partial class Cafe {
     readonly string[] actions={"Wave","Point","Laugh","Clap","Greet","Call over","Celebrate","Frustrated"};
-    int roster;
+
     bool wheel;
     void Gesture(Transform a,Transform b,int pose){
         float t=Mathf.Sin(Time.time*12);
@@ -41,10 +41,10 @@ public partial class Cafe {
             if(!mic&&GUI.Button(new Rect(32,111,520,30),devices.Length==0?"No microphone detected":devices[deviceIndex%devices.Length]+"   >"))deviceIndex++;
             if(GUI.Button(new Rect(32,151,245,34),mic?"Disable microphone":"Enable microphone")){if(mic)StopMic();else StartMic();}
             if(mic&&GUI.Button(new Rect(289,151,263,34),automatic?"Auto voice ON":"Push K / Alt whisper"))automatic=!automatic;
-            Label(32,193,170,34,"Voice volume",15,paper);VoicePlayer.gain=GUI.HorizontalSlider(new Rect(184,207,360,25),VoicePlayer.gain,0,1);
+            Label(32,193,170,34,"Voice volume",15,paper);voiceLevel=GUI.HorizontalSlider(new Rect(184,207,360,25),voiceLevel,0,1);
             int i=0;
             foreach(var pair in others){
-                var voice=pair.Value.speaker;
+                var voice=pair.Value.speaker;voice.gain=voiceLevel;
                 if(GUI.Button(new Rect(32+i%2*262,234+i/2*28,254,26),NameOf(pair.Key)+(voice.muted?"   Unmute":"   Mute")))voice.muted=!voice.muted;
                 i++;
             }

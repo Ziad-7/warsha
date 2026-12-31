@@ -155,6 +155,14 @@ public partial class Cafe : MonoBehaviour {
         }
     }
     void LateUpdate() {
+        if(paused&&panel==4&&!Online&&seat==null){
+            hero.gameObject.SetActive(true);
+            hero.rotation=Quaternion.Euler(0,Mathf.Sin(Time.unscaledTime*.75f)*55,0);
+            var anglePreview=Quaternion.Euler(3,0,0);
+            var pivot=hero.position+Vector3.up*1.26f;
+            view.transform.SetPositionAndRotation(pivot+Vector3.back*1.6f+Vector3.right*.96f,anglePreview);
+            return;
+        }
         if(gestureUntil>Time.time||phone.open)Gesture(hero.Find("Ziad_upperarm_l"),hero.Find("Ziad_upperarm_r"),phone.open?9:gesture);
         Vector3 focus=seat==null?transform.position+Vector3.up*1.4f:seat.Place+Vector3.up*1.03f;
         soundscape.listener=focus;

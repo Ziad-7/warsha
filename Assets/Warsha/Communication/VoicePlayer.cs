@@ -7,7 +7,7 @@ public class VoicePlayer:MonoBehaviour {
     AudioLowPassFilter filter;
     readonly float[] buffer=new float[16000];
     int start,used;
-    public static float gain=1;
+    public float gain=1;
     int mode;
     void Awake(){
         output=gameObject.AddComponent<AudioSource>();
@@ -45,6 +45,7 @@ public class VoicePlayer:MonoBehaviour {
     void OnDestroy(){if(output&&output.clip)Destroy(output.clip);}
 }
 public partial class Cafe {
+    float voiceLevel=1;
     AudioClip mic;
     string device;
     int deviceIndex,micIndex;
@@ -74,7 +75,7 @@ public partial class Cafe {
                 bytes[i*2]=(byte)v;bytes[i*2+1]=(byte)(v>>8);
             }
             if(automatic&&peak<.045f)continue;
-            sending=Time.unscaledTime+.2f;Send("voice",whisper?1:0,Convert.ToBase64String(bytes));
+            sending=Time.unscaledTime+.2f;Send("voice",whisper?1:0,Convert.ToBase64String(bytes),call);
         }
     }
 }
