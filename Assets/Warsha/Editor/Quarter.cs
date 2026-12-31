@@ -571,27 +571,12 @@ public static partial class Quarter {
         Box(0,.86f,.56f,.21f,.17f,.1f,"FFE6AF");
         Finish();
         var s0=SceneManager.GetActiveScene();
-        var people=GameObject.Find("Giza");
-        if(!people)throw new System.InvalidOperationException("Open Ahwa2006 as the active reference before baking");
-        for(int i=0;i<3;i++){
-            var person=Object.Instantiate(people.transform.Find(i==1?"Neighbour_02":"Neighbour_01").gameObject);
-            SceneManager.MoveGameObjectToScene(person,s0);
-            person.name=i==0?"Bread queue":i==1?"Fruit seller":"Shopper";
-            person.transform.position=i==0?new Vector3(1,0,14):i==1?new Vector3(9.2f,0,11):new Vector3(16,0,14.85f);
-            var r=person.AddComponent<LaneRoutine>();
-            if(i==1){
-                person.transform.rotation=Quaternion.Euler(0,90,0);
-                r.action=LaneRoutine.Action.Turn;r.bob=29;r.speed=.7f;
-            }else{
-                r.heading=180;r.pause=3.6f;r.speed=i==0?1.04f:.83f;
-                r.stops=i==0?new[]{new Vector3(4.25f,0,14),new Vector3(4.25f,0,12.93f),new Vector3(4.25f,0,14),person.transform.position}
-                    :new[]{new Vector3(10,0,14.85f),new Vector3(10,0,13.25f),new Vector3(10,0,14.85f),person.transform.position};
-            }
-        }
+        Market();
         var cat=Actor("AlleyCat",new Vector3(-4,0,13));
         cat.stops=new[]{new Vector3(3,0,13),new Vector3(-4,0,13)};cat.speed=.72f;
         var bike=Actor("DeliveryBike",new Vector3(8,0,-7.65f));
         bike.stops=new[]{new Vector3(3,0,-7.65f),new Vector3(8,0,-7.65f)};
+        Person("Courier",new Vector3(0,.028f,-.154f),0,bike.transform);
         bike.pause=6;bike.speed=1.8f;bike.bob=0;
         for(int i=0;i<4;i++){
             var bird=Actor("Pigeon",new Vector3(-18+i,6+i*.43f,10));

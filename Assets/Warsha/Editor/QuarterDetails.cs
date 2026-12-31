@@ -148,7 +148,7 @@ public static partial class Quarter
         Box(-.069f,.04f,-.065f,.17f,.022f,.02f,"232323","Paint",0,"Cube",0,-30);
         Box(.05f,.083f,-.07f,.018f,.215f,.017f,"973026","Paint",0,"Cube",0,-30);
         Finish();
-        Place("Clock",9,2.15f,.37f,180);
+        Place("Clock",9,2.15f,.37f,0);
     }
 }
 
