@@ -14,7 +14,7 @@ namespace Warsha.EnvironmentArt
             var result=BuildPipeline.BuildPlayer(new BuildPlayerOptions {
                 scenes=new[]{ EnvironmentPreview.Reference, EnvironmentPreview.Overlay },
                 target=BuildTarget.StandaloneWindows64,
-                locationPathName="BuildNeighborhood/Warsha.exe",
+                locationPathName=System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"-phase4Preview")>=0 ? "BuildPhase4BPreview/Warsha.exe" : "BuildNeighborhood/Warsha.exe",
                 extraScriptingDefines=new[]{"WARSHA_NEIGHBORHOOD"}
             });
             if(result.summary.result!=BuildResult.Succeeded)

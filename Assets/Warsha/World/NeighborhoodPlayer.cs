@@ -12,9 +12,9 @@ namespace Warsha.EnvironmentArt
         {
             if(SceneManager.GetActiveScene().name!="Ahwa2006" || SceneManager.GetSceneByName("Environment").isLoaded)return;
             var start=Time.realtimeSinceStartupAsDouble;
-            SceneManager.LoadSceneAsync("Assets/Warsha/Scenes/Environment.unity",LoadSceneMode.Additive).completed+=_=>{
+            SceneGate.Ensure("Environment",()=>{
                 Debug.Log($"Neighborhood loaded in {(Time.realtimeSinceStartupAsDouble-start)*1000:F1} ms with {SceneManager.GetSceneByName("Environment").rootCount} roots");
-            };
+            });
         }
     }
 }
