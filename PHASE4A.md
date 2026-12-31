@@ -39,3 +39,14 @@ For a clean test directory launch the executable with `-screen-fullscreen 0 -scr
 - `-wardrobe` captures the real menu, skin selection, handset, street and table.
 - `-checkVisit` runs the offline regression. For the LAN test launch `-partyCheck -leader` and a second `-partyCheck` process within ten seconds. The automated voice packet uses silence.
 
+## Integrated verification
+
+Tested with the merged Phase 4B code on a GTX 1660 SUPER. The Phase 4A review export and the standard Phase 4B integrated export include the same gameplay and presentation. BuildPhase4BPreview is a separate two-scene viewer.
+
+- Compared 20 matched images across 10 camera locations. At 1280 × 720 with a 60 FPS cap, the 180-frame entrance sample measured median 16.67 ms both before and after. The 95th percentile moved from 17.09 to 17.10 ms. This fixed-camera sample hides the avatar. A separate live player sample measured 16.67 ms median and 17.08 ms p95. These short capped samples do not measure headroom or crowded sessions.
+- Checked all seven standing and seated portraits, profile and rear angles, walking, running, sipping, phone and gestures. Gomaa and Seif retained the face textures. Reimporting the six additional GLBs outside the repository reproduced the approved files byte for byte. Ziad matched the recorded source hash.
+- Both player exports kept Ahwa2006 active with one camera and one listener, loaded the environment once and found 30 interactions including 10 stations. Only the integrated export loaded Gameplay. In a disposable copy before the 4B merge, full Quarter regeneration and preview validation passed with 23 new prop instances.
+- Two controller walks from spawn passed. The first reached the garden, flat and workshop. The second traversed the bakery and market, climbed both stair flights to Y 12.29 m, then descended to street level. No new colliders were added.
+- The offline test passed including NPC phone, tea service, stations, 100 domino rounds and arcade checks. Simulated authority checks passed with 12 identities. Two-process LAN and hosted Relay checks passed, including SMS, synthetic voice routing, drink handoff, sip and rematch. Relay also restored identity, seat and drink after forced loss.
+- Voice uses the actor head at 1.55 m standing and 1.13 m seated, separate from the camera listener. Acoustic probes found the café wall, apartment wall and roof obstructed, with the bakery opening and workshop clear. Live headsets, different internet connections, a crowded live room and long-session performance remain unverified.
+- This pass retains existing market routines, courier, fans, foliage, CRTs, smoke and probe lighting. Changes concentrate on the café, west lane and cyber booths. The art layer leaves server and transport code unchanged. The previous segmented rig is available with -classicRig.
