@@ -1,0 +1,48 @@
+# Warsha environment • Phase 3B
+
+## 1. Reference survey
+
+Reference commit `5011a3c` on Unity 6000.7.1f1 with URP 17.7.0 and Pipeline 1.2.0. Keep `Assets/Ahwa2006.unity` as the active scene during integration. Its Player, Giza, Street camera, Afternoon sun and audio listener own the session. Do not run BuildAhwa.Create to extend the environment. It writes the original scene and generated assets.
+
+### Footprint in metres
+
+These bounds come from the local vertices plus group origins in Tools/Ahwa.bin. They include trim and overhangs. They do not describe free floor space.
+
+| Group | X range | Z range | Height at top | Triangles |
+| --- | --- | --- | --- | --- |
+| Ahwa_01 | −5.11 to 7.11 | −2.48 to 9.12 | 4.75 | 7,588 |
+| Terrace_01 | −11.65 to −4.81 | −2.84 to 5.05 | 3.81 | 9,152 |
+| Garden_01 | −22.50 to −5.50 | −3 to 13 | 1.16 | 16,846 |
+| Cyber_01 | 6.89 to 15.11 | −0.23 to 9.12 | 4.18 | 15,140 |
+| Skyline_01 | −86.83 to 86.83 | −18.30 to 49.96 | 12.69 | 282,484 |
+
+Git LFS verified all 265 objects. `python Tools/check.py` found 72 groups, 232 meshes, 19 surfaces, 1,303,878 triangles and 12 table seats. The serialized scene has 232 mesh renderers and 126 mesh colliders. Seated and Ziad_body alone account for 743,720 archived triangles. Runtime visibility varies with pose and camera. Profile the skyline separately before adding distant geometry.
+
+### Integration constraints
+
+- Cafe.Walk resets the player outside X ±31, Z −17 to 16 or below Y −2. Spawn is (0.32, 0.04, −5.44). Keep new routes inside those limits. The controller has a 0.26 m radius, 1.76 m height and 0.19 m step offset. Check stairs, camera clearance and door approaches.
+- Keep all twelve seat and cup pairs in Assets/Art/Seats.json clear. Interaction uses a 1.6 m search and an approach-side test. Keep the server path from (1.5, 0, 5.8) open.
+- Arcade.Station divides the aisle at X 11 within X 9.72–12.28 and Z 0.68–8.30. Preserve five stations per side at 1.4 m intervals. The sound system positions computers at X 9 and 13.
+- StreetLife moves two vehicles along X and animates 13 neighbours. Preserve the two pedestrian tracks between X −15 and 16. Cafe.Start already animates Fan_ children. Keep new activity local to the additive scene.
+- AhwaClock drives RenderSettings.sun and shader globals _AhwaNight and _AhwaCars. Use the existing clock. NeighborhoodAudio.Place accepts position, near and far radii, gain and bus. Respect the existing mixer preferences and avoid doubling loops at the garden, street, TV and computers.
+- The generator groups geometry by surface, with Fittings_01 spanning multiple venues. Test selective replacements in a preview before suppressing any geometry. Disabling a whole group can also remove collision or unrelated furniture.
+
+### Play Mode evidence
+
+Frames advanced from 747 to 841. The console reported zero errors and one legacy Input Manager warning. Five inspected views showed the striped awning, turquoise café tile, twin football screens, ten beige CRTs, a garden pyramid sightline and a continuous roofline. The terrace post masks part of the garden from the entrance. A passing neighbour visually overlaps the avatar at spawn. Preserve the existing controller and route logic and flag the overlap to gameplay. The road ends abruptly in the distance. Keep new roof access away from the garden sightline.
+
+## Roadmap
+
+1. Verified reference survey and Play Mode baseline.
+2. Pending modular additive scene and prefabs.
+3. Pending café architecture and furniture.
+4. Pending residential street.
+5. Pending garden and pyramid views.
+6. Pending cyber room.
+7. Pending shops and interiors.
+8. Pending rooftops and shortcuts.
+9. Pending environmental simulation.
+10. Pending lighting and spatial audio.
+11. Pending performance and collision checks.
+12. Pending integration review and pull request.
+
