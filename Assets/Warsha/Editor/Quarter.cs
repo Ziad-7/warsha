@@ -47,7 +47,7 @@ public static partial class Quarter {
             if(fresh)AssetDatabase.CreateAsset(mesh,path);else EditorUtility.SetDirty(mesh);
             var t=Node(pair.Key,0,0,0);
             t.gameObject.AddComponent<MeshFilter>().sharedMesh=mesh;
-            t.gameObject.AddComponent<MeshRenderer>().sharedMaterial=AssetDatabase.LoadAssetAtPath<Material>("Assets/Generated/"+pair.Key+".mat");
+            t.gameObject.AddComponent<MeshRenderer>().sharedMaterial=AssetDatabase.LoadAssetAtPath<Material>((pair.Key=="Lane"?Root+"Materials/":"Assets/Generated/")+pair.Key+".mat");
         }
         foreach(var m in scratch)Object.DestroyImmediate(m);
         PrefabUtility.SaveAsPrefabAsset(root,Root+folder+"/"+root.name+".prefab");
@@ -105,6 +105,7 @@ public static partial class Quarter {
             Stage4();
             Stage5();
             Stage6();
+            Stage7();
             // stages
             AssetDatabase.SaveAssets();
             if(!EditorSceneManager.SaveScene(s,PathName))throw new IOException(PathName);
@@ -369,5 +370,69 @@ public static partial class Quarter {
         Node("Anchor_Audio",0,-.2f,-.19f);
         Finish();
         Place("SplitCooler",11,3.13f,8.7f);
+    }
+    static void Stage7(){
+        Directory.CreateDirectory(Root+"Materials");
+        AssetDatabase.Refresh();
+        string path=Root+"Materials/Lane.mat";
+        var mat=AssetDatabase.LoadAssetAtPath<Material>(path);
+        if(!mat){
+            mat=new Material(Shader.Find("Warsha/Limestone"));
+            mat.SetTexture("_BaseMap",AssetDatabase.LoadAssetAtPath<Texture2D>(Root+"Textures/Lane.png"));
+            mat.SetFloat("_Lit",0);
+            AssetDatabase.CreateAsset(mat,path);
+        }
+        for(int i=0;i<4;i++){
+            Begin("Sign"+i);
+            Box(0,0,0,2.6f,.65f,.04f,"FFFFFF","Lane");
+            var mesh=scratch[0];var uv=mesh.uv;
+            for(int j=0;j<uv.Length;j++)uv[j].y=(3-i+uv[j].y)*.25f;
+            mesh.uv=uv;
+            Finish();
+        }
+        Place("Sign3",11,2.89f,.37f);
+        string[] names={"Oven","Greengrocer","Grocer"};
+        for(int i=0;i<3;i++){
+            float x=5+i*5;
+            Begin(names[i]);
+            Wall(0,1.53f,0,4.4f,3.06f,.14f);
+            Wall(-2.14f,1.53f,1.5f,.12f,3.06f,3);
+            if(i!=1)Wall(2.14f,1.53f,1.5f,.12f,3.06f,3);
+            Wall(0,3.15f,1.5f,4.55f,.18f,3.25f);
+            Wall(0,2.66f,2.94f,4.4f,.81f,.14f);
+            Box(0,.018f,1.54f,4.3f,.036f,3,"DECAAD","Paving");
+            for(int j=0;j<14;j++){
+                string tint=j%2==0?"F5E5BE":i==0?"B2512B":i==1?"34704C":"296178";
+                Box(-2.08f+j*.32f,2.28f,3.34f,.32f,.05f,.89f,tint,"Paint",0,"Cube",12);
+                Box(-2.08f+j*.32f,2.13f,3.77f,.32f,.16f,.04f,tint);
+            }
+            Box(-.86f,.49f,2.52f,2.24f,.96f,.68f,"C7A077","Timber");
+            Solid(-.86f,.49f,2.52f,2.24f,.96f,.68f);
+            Box(-.86f,.985f,2.52f,2.31f,.075f,.73f,"BD9569");
+            if(i==0){
+                Box(-.98f,1.16f,.49f,2.14f,2.3f,.82f,"B68265","Brick");
+                Box(-.98f,1.22f,.91f,1.53f,.69f,.05f,"31251A");
+                Box(-.98f,.96f,.94f,1.35f,.09f,.07f,"CE5E29","Glow");
+                Solid(-.98f,1.16f,.49f,2.14f,2.3f,.82f);
+                for(int j=0;j<6;j++)for(int k=0;k<3;k++)Round(-1.8f+j*.35f,1.04f+.047f*k,2.53f,.318f,.05f,k==2?"DEAD65":"B47C47");
+            }else if(i==1){
+                for(int j=0;j<3;j++){
+                    Box(-1.59f+j*.73f,1.1f,2.52f,.69f,.16f,.62f,"8D633F");
+                    for(int k=0;k<16;k++)Box(-1.82f+j*.73f+k%4*.15f,1.23f,2.31f+k/4*.14f,.073f,.078f,.073f,j==0?"D04422":j==1?"EEA134":"719345","Paint",k*31,"Sphere");
+                }
+            }else{
+                for(int j=0;j<5;j++){
+                    Box(0,.43f+j*.41f,.34f,3.8f,.05f,.52f,"5D493A");
+                    for(int k=0;k<14;k++)Box(-1.69f+k*.26f,.6f+j*.41f,.41f,.22f,.295f,.24f,(j+k/4)%3==0?"D99B44":j%2==0?"A74032":"608B68");
+                }
+                Solid(0,1,.34f,3.8f,2.2f,.52f);
+            }
+            Node("Anchor_Stand",-.8f,0,1.61f);
+            Node("Anchor_Interact",-.8f,0,3.37f);
+            Node("Anchor_Door",1.12f,0,3);
+            Finish("Architecture");
+            Place(names[i],x,0,9.4f,0,"Architecture");
+            Place("Sign"+i,x,2.7f,12.46f,0);
+        }
     }
 }

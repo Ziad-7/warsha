@@ -39,7 +39,7 @@ Frames advanced from 747 to 841. The console reported zero errors and one legacy
 4. Frame the street with a viaduct, laundry, utilities and parked vehicles. Both street directions inspected. Clean live console at frame 244 after restarting Play Mode. Distant bridge geometry is scenery beyond the reset boundary.
 5. Add garden basin, planters and lamps. Verified the clear central pyramid view and path from two final angles at frame 240. The western seat has a more limited view through trees.
 6. Fit ten cyber stations and reception. Both rows and central aisle inspected at frame 281. CyberStation includes standalone CRT hardware disabled on reference overlays. Original monitor art and input remain in place.
-7. Pending shops and interiors.
+7. Open three market interiors and add Arabic shop signs. Verified all three signs and the garden entrance at frame 250. The cyber price sign shares the hand-set atlas. Shop counters have anchors for future interaction.
 8. Pending rooftops and shortcuts.
 9. Pending environmental simulation.
 10. Pending lighting and spatial audio.
