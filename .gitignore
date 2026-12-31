@@ -1,0 +1,24 @@
+/[Ll]ibrary/
+/[Tt]emp/
+/[Oo]bj/
+/[Bb]uild*/
+/[Ll]ogs/
+/[Uu]ser[Ss]ettings/
+.vs/
+.idea/
+*.csproj
+*.sln
+*.slnx
+*.user
+*.log
+*.tmp
+*.unitypackage
+/.codex/
+
+# This workstation's helpers, notes and agent integrations
+/*.cmd
+/BRIEF.md
+/ROADMAP.md
+/.agents/
+/.cursor/
+/.github/skills/
